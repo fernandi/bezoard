@@ -319,6 +319,8 @@ svg{display:block}
 .mic.rec{background:var(--send);color:#000;animation:micpulse 1.2s ease-in-out infinite}
 @keyframes micpulse{50%{box-shadow:0 0 0 7px rgba(233,229,220,.16)}}
 .listening{color:var(--gray);margin-left:2px}   /* comme un texte indicatif : le curseur est avant */
+.dlog{position:absolute;left:8px;right:8px;top:calc(110px + var(--sat));z-index:29;background:rgba(20,20,20,.88);border:1px solid #333;border-radius:10px;padding:8px 10px;font:11px/15px ui-monospace,Menlo,monospace;color:#9f9;pointer-events:none;max-height:260px;overflow:hidden}
+.dlog b{display:block;color:#fff;font-weight:500;margin-bottom:2px}
 .toast{position:absolute;left:50%;top:calc(70px + var(--sat));transform:translateX(-50%);z-index:30;background:#1f1f1f;color:#ddd;font-size:14px;padding:8px 14px;border-radius:12px;white-space:nowrap;animation:rise .2s var(--ease);pointer-events:none;max-width:340px;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
@@ -352,6 +354,7 @@ svg{display:block}
         <button @click="openNote(NOTES[0])">Note</button>
         <button @click="ring()">Le lendemain, 7:00</button>
         <button @click="simulateDictation('réveil 7 heures mais uniquement demain')">Dictée simulée : réveil</button>
+        <button @click="toggleDlog()">Journal de la dictée (aussi : appui long sur un micro)</button>
         <button @click="reset()">Repos</button>
       </div>
     </div>
@@ -463,7 +466,7 @@ svg{display:block}
           <button class="round" @click="saveNote()"><span class="ic" v-html="icon('check')"></span></button>
         </div>
         <div class="note" ref="noteEl">{{ noteText }}<span class="caret"></span></div>
-        <div class="bar" style="left:23px;right:34px">
+        <div class="bar">
           <button class="pill icon aa" @click="toast('Mise en forme')">Aa</button>
           <button class="pill icon" @click="toggleCheck()"><span class="ic" v-html="icon('checklist')"></span></button>
           <span class="grow"></span>
@@ -764,6 +767,7 @@ svg{display:block}
       </transition>
 
       <div v-if="toastMsg" class="toast" :key="toastKey">{{ toastMsg }}</div>
+      <div v-if="dlog.show" class="dlog"><b>Dictée · build {{ BUILD }}</b><div v-for="(l,i) in dlog.lines" :key="i">{{ l }}</div><div v-if="!dlog.lines.length">Touchez un micro pour commencer. Appui long sur un micro pour cacher.</div></div>
       <transition name="sleepfade">
         <div v-if="asleep" class="sleep" @click.stop="wake()"></div>
       </transition>
@@ -775,7 +779,7 @@ svg{display:block}
 /* =====================================================================
    DONNÉES FICTIVES — à modifier librement pour itérer
    ===================================================================== */
-const BUILD = '16';
+const BUILD = '18';
 
 const CONTACTS = [
   { id:'maman', name:'Maman', sub:'Mobile',
@@ -1356,8 +1360,9 @@ createApp({ setup(){
      Le texte s'écrit pendant qu'on parle ; une commande (réveil) s'affiche en aperçu dès qu'elle est comprise,
      et part toute seule à la fin de la phrase. Un message à un contact, lui, n'est jamais envoyé sans toucher Envoyer. */
   const dict = reactive({ on:false, sim:false });
-  let rec = null, dBase = '', silenceT = null, simT = [];
+  let dBase = '', silenceT = null, simT = [];
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   function dTarget(){
     if (journalOpen.value) return { get:() => jQuery.value, set:v => { if (!jSearch.value) startJSearch(); jQuery.value = v; }, kind:'jsearch' };
     if (view.value === 'note') return { get:() => noteText.value, set:v => noteText.value = v, kind:'note' };
@@ -1367,20 +1372,80 @@ createApp({ setup(){
   const joinText = (base, said) => { said = said.trim(); if (!said) return base; if (!base) return said.charAt(0).toUpperCase() + said.slice(1); return base + (/[\s\n]$/.test(base) ? '' : ' ') + said; };
   function dShow(said){ tgt.set(joinText(dBase, said)); clearTimeout(silenceT); silenceT = setTimeout(stopDictation, 1600); }
   function toggleDictation(){ dict.on ? stopDictation() : startDictation(); }
+
+  /* journal de la dictée (diagnostic, surtout pour l'iPhone) : appui long sur un micro pour l'afficher ou le cacher */
+  const dlog = reactive({ show: localStorage.getItem('bz-dlog') === '1', lines: [] });
+  let t0 = 0, sessions = 0;
+  function dl(m){ dlog.lines.push((performance.now() - t0) / 1000 < 0 ? m : ((performance.now() - t0) / 1000).toFixed(1) + ' s · ' + m); if (dlog.lines.length > 16) dlog.lines.shift(); }
+  function toggleDlog(){ dlog.show = !dlog.show; localStorage.setItem('bz-dlog', dlog.show ? '1' : '0'); toast(dlog.show ? 'Journal de la dictée affiché' : 'Journal de la dictée caché'); }
+  let lp = null, lpFired = false;
+  document.addEventListener('pointerdown', e => { if (!e.target.closest || !e.target.closest('.mic')) return; lpFired = false; clearTimeout(lp); lp = setTimeout(() => { lpFired = true; toggleDlog(); }, 800); }, true);
+  ['pointerup','pointercancel','pointerleave'].forEach(t => document.addEventListener(t, () => clearTimeout(lp), true));
+  document.addEventListener('click', e => { if (lpFired && e.target.closest && e.target.closest('.mic')){ e.stopPropagation(); e.preventDefault(); lpFired = false; } }, true);
+
+  /* Safari sur iPhone relance mal la reconnaissance : une seule écoute pour toute la page, réutilisée ;
+     on attend la vraie fin de la précédente avant d'en relancer une ; sur iPhone, écoute phrase par phrase (pas « continu ») ;
+     si rien ne revient en 6 s, on coupe, on le dit, et la fois suivante on repart d'une écoute neuve. */
+  let rec = null, recLive = false, pending = false, fresh = false, gotResult = false, watchT = null, pendT = null;
+  function makeRec(){
+    const r = new SR(); r.lang = 'fr-FR'; r.interimResults = true; r.continuous = !IOS;
+    r.onstart = () => dl('écoute démarrée');
+    r.onaudiostart = () => dl('micro ouvert');
+    r.onsoundstart = () => dl('son détecté');
+    r.onspeechstart = () => dl('parole détectée');
+    r.onresult = e => {
+      if (!dict.on || dict.sim) return;
+      if (!gotResult){ gotResult = true; clearTimeout(watchT); dl('premier texte reçu'); }
+      let said = ''; for (let i = 0; i < e.results.length; i++) said += e.results[i][0].transcript; dShow(said);
+    };
+    r.onerror = e => {
+      dl('erreur : ' + e.error);
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('Micro refusé par le navigateur');
+      else if (e.error === 'no-speech') toast('Je n’ai rien entendu');
+      else if (e.error !== 'aborted') toast('Dictée : ' + e.error);
+    };
+    r.onend = () => {
+      dl('fin de l’écoute'); recLive = false; clearTimeout(watchT);
+      if (pending){ pending = false; clearTimeout(pendT); begin(); return; }   // c'était la fin de la précédente : on lance la nouvelle
+      finishDictation();
+    };
+    return r;
+  }
   function startDictation(){
     if (!requireUnlock()) return;
     if (!SR){ toast('Dictée indisponible ici : ouvrez la page dans Chrome ou Safari'); return; }
-    tgt = dTarget(); dBase = tgt.get();
-    rec = new SR(); rec.lang = 'fr-FR'; rec.interimResults = true; rec.continuous = true;
-    rec.onresult = e => { let said = ''; for (let i = 0; i < e.results.length; i++) said += e.results[i][0].transcript; dShow(said); };
-    rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('Micro refusé par le navigateur'); else if (e.error !== 'no-speech' && e.error !== 'aborted') toast('Dictée : ' + e.error); };
-    rec.onend = () => finishDictation();
-    try { rec.start(); dict.on = true; suggShown.value = false; } catch(err){ toast('Dictée impossible : ' + err.message); }
+    tgt = dTarget(); dBase = tgt.get(); dict.on = true; suggShown.value = false;
+    t0 = performance.now(); dlog.lines = []; sessions++;
+    dl('écoute n° ' + sessions + (IOS ? ' · iPhone, phrase par phrase' : ' · en continu'));
+    if (recLive){
+      dl('la précédente n’est pas finie : on attend sa fin'); pending = true;
+      try { rec.abort(); } catch(e){}
+      pendT = setTimeout(() => { if (pending){ dl('pas de fin reçue : écoute neuve'); pending = false; recLive = false; fresh = true; begin(); } }, 1500);
+      return;
+    }
+    begin();
   }
-  function stopDictation(){ clearTimeout(silenceT); if (dict.sim){ simT.forEach(clearTimeout); finishDictation(); } else if (rec) rec.stop(); else dict.on = false; }
+  function begin(){
+    if (!dict.on) return;
+    if (!rec || fresh){ dl(fresh ? 'écoute neuve (secours)' : 'écoute créée'); rec = makeRec(); fresh = false; }
+    else dl('écoute réutilisée');
+    gotResult = false;
+    try { rec.start(); recLive = true; }
+    catch(err){ dl('démarrage refusé : ' + err.message); toast('Dictée impossible, retouchez le micro'); fresh = true; dict.on = false; return; }
+    clearTimeout(watchT);
+    watchT = setTimeout(() => {
+      if (dict.on && !gotResult){ dl('rien reçu en 6 s : on coupe'); toast('Je n’entends rien, retouchez le micro'); fresh = true; try { rec.abort(); } catch(e){ finishDictation(); } }
+    }, 6000);
+  }
+  function stopDictation(){
+    clearTimeout(silenceT);
+    if (dict.sim){ simT.forEach(clearTimeout); finishDictation(); }
+    else if (rec && recLive){ dl('arrêt demandé'); rec.stop(); }
+    else finishDictation();
+  }
   function finishDictation(){
     if (!dict.on) return;
-    dict.on = false; dict.sim = false; rec = null; clearTimeout(silenceT);
+    dict.on = false; dict.sim = false; clearTimeout(silenceT); clearTimeout(watchT);
     const k = tgt ? tgt.kind : null; tgt = null;
     // fin de phrase : une commande d'outil part toute seule
     if ((k === 'free' && cmd.value) || (k === 'tool' && text.value.trim())) send();
@@ -1432,8 +1497,10 @@ createApp({ setup(){
   function choose(s){
     if (!requireUnlock()) return;
     suggShown.value = false;
-    if (s.type === 'contact'){ text.value = ''; chip.value = { kind:'contact', c:s.c }; enterContact(); }
-    else if (s.type === 'place'){ text.value = ''; chip.value = { kind:'place', p:s.p }; }
+    // on garde le chemin d'accès (puce @ ou Plan + texte tapé) pour que Effacer y revienne
+    const from = chip.value && (chip.value.kind === 'at' || MODES[chip.value.kind]) ? { chip: chip.value, text: text.value } : null;
+    if (s.type === 'contact'){ text.value = ''; chip.value = { kind:'contact', c:s.c, from }; enterContact(); }
+    else if (s.type === 'place'){ text.value = ''; chip.value = { kind:'place', p:s.p, from }; }
     else if (s.type === 'alarms') openAlarms();
     else if (s.type === 'note') openNote(s.n);
     else if (s.type === 'search'){ startSearch(s.label); }
@@ -1732,7 +1799,8 @@ createApp({ setup(){
     if (chip.value && !tchat.value.length){
       // retirer la puce redonne le nom tapé, comme dans un champ de saisie
       const k = chip.value; chip.value = null;
-      if (k.kind === 'contact') text.value = k.c.name; else if (k.kind === 'place') text.value = k.p.name;
+      if (k.from){ chip.value = k.from.chip; text.value = k.from.text; shift.value = k.from.text ? 'off' : 'on'; }
+      else if (k.kind === 'contact') text.value = k.c.name; else if (k.kind === 'place') text.value = k.p.name;
       suggShown.value = true;
     }
   }
@@ -1849,7 +1917,7 @@ createApp({ setup(){
     FILTERS, JICON, initials, journalOpen, jDragging, termStyle, journalStyle, filter, filteredSections, upcoming, setFilter, openItem, openUpcoming,
     jEl, termDown, onTermWheel, onJWheel, jPointerDown, clickGuard, photo, openJournal, closeJournal,
     MORE, MODES, moreOpen, pickMore, modeOpen, startSearch, webSearch, searchResults, openResult,
-    dict, toggleDictation, simulateDictation,
+    dict, toggleDictation, simulateDictation, dlog, toggleDlog, BUILD,
     appOpen, appDrag, openApp, closeApp, appDown, appMove, appUp,
     asleep, faceOk, lockState, shaking, lockHint, onLockTap, wake, sleep, onPhoneTap, reset, startAt, choose, search, route, showIn, send, demo,
     flowEl, histEl, lineEl, tchatEl, noteEl, spacerH,
