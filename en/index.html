@@ -1,0 +1,2058 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Bezoar — Object and action suggestions (EN)</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bezoar EN">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script src="https://unpkg.com/vue@3.4.38/dist/vue.global.js"></script>
+<style>
+/* Valeurs relevées dans Figma, page Déclinaisons (« Suggestion objet et action ») */
+:root{
+  --fg:#ffffff;
+  --gray:#595959;        /* légendes, sous-titres */
+  --msg-in:#8c8c8c;      /* message reçu */
+  --card:#141414;        /* cartes, puces, bouton rond */
+  --pill:#262522;        /* pilules */
+  --send:#e9e5dc;        /* bouton Envoyer */
+  --signal:#f2c14e;      /* indications : non lu, appel manqué (pastilles du journal) */
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro","Helvetica Neue",system-ui,sans-serif;
+  --kfont:var(--font);   /* SF partout, clavier compris */
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --kb-h:223px;          /* clavier : 4 rangées de 53 px + marge */
+  --bar-b:calc(var(--kb-h) + 16px + var(--sab));   /* bas de la rangée de boutons */
+  --card-b:calc(var(--bar-b) + 60px);              /* bas des cartes (20 px au-dessus des boutons) */
+  --sat:0px; --sab:0px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html,body{height:100%}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}   /* iOS : pas de grossissement automatique des textes */
+body{background:#e8e6e1;font-family:var(--font);color:#1a1a1a;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+svg{display:block}
+
+/* ---------- Panneau de contrôle (bureau) ---------- */
+.page{height:100%;display:flex;align-items:center;justify-content:center}
+.panel{position:fixed;left:28px;top:28px;width:260px;font-size:13px;line-height:1.5;color:#2a2826;font-family:var(--font)}
+.panel h1{font-size:22px;font-weight:500;letter-spacing:-.01em}
+.panel .sub{color:#8a867f;margin-bottom:22px}
+.pgroup{margin-bottom:20px}
+.plabel{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#8a867f;margin-bottom:6px}
+.pbtns{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.pbtns button{background:#fff;border:1px solid #d5d2cb;border-radius:8px;padding:5px 10px;font-size:12px}
+.pbtns button:hover{border-color:#999}
+.pbtns button.on{background:#2a2826;color:#fff;border-color:#2a2826}
+.help{list-style:none}
+.help li{padding:3px 0;border-bottom:1px solid #dcd9d2}
+.help b{font-weight:500}
+@media (max-width:1000px){.panel{display:none}}
+
+/* ---------- Téléphone ---------- */
+.phone-wrap{width:375px;height:812px;flex:none;transform-origin:center}
+.phone{position:relative;width:100%;height:100%;background:#000;border-radius:48px;overflow:hidden;color:var(--fg);
+  box-shadow:0 0 0 10px #111,0 0 0 11px #2c2c2c,0 40px 90px rgba(0,0,0,.35);
+  user-select:none;-webkit-user-select:none;font-weight:300;font-size:18px;line-height:1.3}
+@media (max-width:500px){
+  html{height:auto;min-height:calc(100% + env(safe-area-inset-top,0px));background:#000;overflow:hidden}
+  body{background:#000;overscroll-behavior:none;height:auto;min-height:var(--app-h,100%);overflow:hidden}
+  .phone-wrap{position:fixed;inset:0 0 auto 0;width:auto;height:var(--app-h,100%);transform:none!important;background:#000}
+  :root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+  .phone{border-radius:0;box-shadow:none}
+}
+
+/* ---------- Briques (composants Figma) ---------- */
+.ic{width:18px;height:18px;flex:none}
+.ic svg{width:100%;height:100%}
+.round{width:40px;height:40px;border-radius:20px;background:var(--card);display:grid;place-items:center;flex:none}
+.pill{height:40px;border-radius:20px;background:var(--pill);display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 14px;font-size:17px;font-weight:400;white-space:nowrap;flex:none}
+.pill.icon{width:40px;padding:0}
+.pill.main{background:var(--send);color:#000}
+.send{width:40px;height:40px;border-radius:20px;background:var(--send);color:#000;display:grid;place-items:center;flex:none;transition:opacity .2s}
+.send .ic svg{stroke-width:1.8}
+.send.off{opacity:.42;pointer-events:none}
+.chip{height:40px;border-radius:12px;background:var(--card);display:inline-flex;align-items:center;gap:10px;padding:0 12px 0 10px;font-size:18px;white-space:nowrap;flex:none;vertical-align:middle}
+.chip .sub{color:var(--gray)}
+.caret{display:inline-block;width:2px;height:24px;background:#fff;vertical-align:middle;margin-left:1px;animation:blink 1.05s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.switch{width:44px;height:26px;border-radius:13px;background:var(--pill);position:relative;flex:none;transition:background .2s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#5c5a55;transition:transform .25s var(--ease),background .2s}
+.switch.on{background:var(--send)}
+.switch.on::after{transform:translateX(18px);background:#000}
+
+/* ---------- Mise en page de l'écran ---------- */
+.hdr{position:absolute;top:calc(19px + var(--sat));left:16px;right:16px;height:40px;display:flex;align-items:center;gap:8px;z-index:6}
+.hdr .grow{flex:1}
+.chanchip{gap:6px;padding:0 10px}
+.chanchip .chev{width:14px;height:14px}
+.chanchip.open{background:#a7a7a7;color:#000}
+.chanveil{position:absolute;inset:0;z-index:7}
+.chanmenu{position:absolute;left:17px;width:302px;top:calc(64px + var(--sat));z-index:8;background:#a7a7a7;color:#000;border-radius:12px;padding:14px 18px 12px;animation:rise .18s var(--ease)}
+.cm-t{font-size:15px;line-height:19px;margin-bottom:6px}
+.cm-row{display:flex;align-items:center;width:100%;height:29px;text-align:left;font-size:15px;color:#000}
+.cm-dot{width:6px;height:6px;border-radius:50%;margin:0 14px 0 1px;flex:none}
+.cm-dot.on{background:#000}
+.cm-row .ic{margin-right:11px}
+.cm-l{flex:1;white-space:nowrap}
+.cm-l em{font-style:italic;margin-left:5px}
+.cm-w{font-size:12px;color:#5f5c5c}
+.cm-sep{height:1px;background:rgba(0,0,0,.15);margin:6px 0}
+.cm-agg{height:34px;cursor:pointer}
+.chanmenu .switch{width:42px;height:23px;background:#000}
+.chanmenu .switch::after{top:2px;left:2px;width:19px;height:19px;background:#a7a7a7}
+.chanmenu .switch.on::after{transform:translateX(19px);background:#fff}
+.fade{position:absolute;left:0;right:0;top:0;height:calc(120px + var(--sat));z-index:5;pointer-events:none;
+  background:linear-gradient(#000 0%,rgba(0,0,0,.85) 45%,rgba(0,0,0,0) 100%)}
+.ta{position:absolute;left:0;right:0;top:0;bottom:calc(var(--bar-b) + 40px);overflow:hidden}
+.line{padding:calc(88px + var(--sat)) 16px 0 24px;font-size:20px;line-height:26px;white-space:pre-wrap;word-break:break-word}
+.line.withchip{padding-left:16px}
+.line .chip{margin-right:9px}
+.line .typed{vertical-align:middle}
+.atchip{gap:6px;padding:0 12px 0 10px;font-size:20px}   /* même puce @ en saisie et une fois le contact choisi */
+.atchip .caret{margin-left:-5px}
+
+.sugg{position:absolute;left:16px;right:16px;bottom:var(--card-b);z-index:3;animation:rise .2s var(--ease)}
+.sugg-t{font-size:15px;color:var(--gray);padding:0 8px 11px}
+.sugg-c{background:var(--card);border-radius:16px;padding:6px 16px;max-height:144px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y}
+.sugg-c::-webkit-scrollbar{display:none}
+.sugg-c.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),rgba(0,0,0,.25));mask-image:linear-gradient(#000 calc(100% - 26px),rgba(0,0,0,.25))}
+.srow{display:flex;align-items:center;gap:12px;height:44px;width:100%;text-align:left;font-size:18px}
+.srow > span:nth-child(2){white-space:nowrap;flex:none}
+.srow .sub{color:var(--gray);margin-left:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow.sel{opacity:.6}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+
+.bar{position:absolute;left:16px;right:16px;bottom:var(--bar-b);height:40px;display:flex;align-items:center;gap:8px;z-index:4}
+.bar .grow{flex:1;min-width:0}
+.bar .inp{flex:1;min-width:0;font-size:20px;line-height:26px;padding-left:13px;white-space:nowrap;overflow:hidden;display:flex;align-items:center}
+.bar .inp span{overflow:hidden;text-overflow:clip;direction:rtl;text-align:left;unicode-bidi:plaintext}
+
+/* ---------- Conversation ---------- */
+.flow{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;padding-bottom:20px}
+.flow::-webkit-scrollbar{display:none}
+.flow .line{padding-top:0}
+.hist{display:flex;flex-direction:column;gap:14px;padding:0 16px 14px}
+.msg{font-size:17px;line-height:22px;max-width:85%}
+.msg.in{color:var(--msg-in);align-self:flex-start}
+.msg.out{align-self:flex-end;text-align:right}
+.msg .st{font-size:11px;line-height:16px;color:var(--gray);margin-top:2px}
+.msg.new{animation:rise .25s var(--ease)}
+
+/* ---------- Carte / aperçu (adresse) ---------- */
+.mapcard{position:absolute;left:16px;right:16px;bottom:calc(var(--card-b) - 2px);height:130px;border-radius:16px;overflow:hidden;z-index:3;animation:rise .25s var(--ease);cursor:pointer}
+.mapcard svg{width:100%;height:100%}
+
+/* ---------- Échange avec un outil (réveil) ---------- */
+.tchat{position:absolute;inset:0;bottom:calc(var(--bar-b) + 48px);overflow-y:auto;scrollbar-width:none;padding:calc(84px + var(--sat)) 16px 16px}
+.tchat::-webkit-scrollbar{display:none}
+.bub{display:flex;justify-content:flex-end;margin-bottom:12px;animation:rise .2s var(--ease)}
+.bub span{background:var(--pill);border-radius:20px;padding:7px 16px;font-size:20px;line-height:26px;max-width:80%}
+.tlabel{font-size:20px;line-height:26px;padding:0 3px;margin-bottom:12px}
+.tlink{display:flex;align-items:center;gap:6px;font-size:17px;padding:12px 3px 26px}
+.tnote{display:flex;align-items:center;gap:6px;font-size:15px;color:var(--gray);padding:10px 3px 26px}
+.areply{font-size:20px;line-height:26px;padding:0 3px;max-width:240px;animation:rise .25s var(--ease)}
+.areply.long{max-width:none;white-space:pre-wrap}
+.typing{display:inline-flex;gap:5px;padding:10px 3px 30px}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--gray);animation:dot 1.1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+.scaret{display:inline-block;width:2px;height:20px;margin-left:2px;vertical-align:-3px;background:#fff;animation:blink 1s steps(1) infinite}
+
+.acard{background:var(--card);border-radius:16px;padding:20px 16px 22px;display:flex;align-items:center;gap:12px;animation:rise .25s var(--ease)}
+.acard .t{flex:1;min-width:0}
+.acard .time{font-size:32px;line-height:34px}
+.acard .when{font-size:15px;color:var(--gray);margin:2px 0 6px}
+.days{display:flex;gap:6px}
+.day{width:27px;height:27px;border-radius:50%;background:#1f1f1f;color:#4a4a4a;font-size:13px;display:grid;place-items:center}
+.day.on{background:#3a3a3a;color:#fff}
+
+/* ---------- Objet Réveils ---------- */
+.alist{position:absolute;left:16px;right:16px;top:calc(99px + var(--sat));bottom:calc(392px + var(--sab));overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;
+  -webkit-mask-image:linear-gradient(#000 calc(100% - 24px),transparent);mask-image:linear-gradient(#000 calc(100% - 24px),transparent);padding-bottom:12px}
+.alist::-webkit-scrollbar{display:none}
+.afix{position:absolute;left:16px;right:16px;bottom:calc(292px + var(--sab))}
+.arow{display:flex;align-items:center;height:71px;padding:0 16px;border-radius:12px;width:100%;text-align:left;margin-bottom:4px}
+.arow.sel{background:var(--pill)}
+.arow .t{flex:1}
+.arow .time{font-size:30px;line-height:34px}
+.arow .when{font-size:15px;color:var(--gray)}
+.arow.add{height:50px;font-size:30px}
+.anote{display:block;font-size:15px;line-height:20px;color:var(--gray);margin:0 0 0 16px}
+.dpills{display:flex;justify-content:space-between;margin:30px 0 0}
+.dpill{min-width:38px;height:27px;border-radius:14px;background:#141414;color:#4a4a4a;font-size:15px;padding:0 7px}
+.dpill.on{background:#3a3a3a;color:#fff}
+.wheel{position:absolute;left:0;right:0;bottom:calc(60px + var(--sab));height:220px;display:flex;justify-content:center;align-items:center;gap:10px}
+.wcol{width:100px;height:220px;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;text-align:center;
+  -webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.wcol::-webkit-scrollbar{display:none}
+.wcol .pad{height:88px}
+.witem{height:44px;line-height:44px;scroll-snap-align:center;font-weight:300}
+.wsep{font-size:46px;line-height:44px;margin-top:-6px}
+
+/* ---------- Plan plein écran (option UX adaptive) ---------- */
+.fullmap{position:absolute;inset:0;overflow:hidden}
+.fullmap svg{position:absolute;left:0;top:0;width:100%;height:100%}
+.sheet{position:absolute;left:0;right:0;bottom:0;height:calc(334px + var(--sab));background:#000;border-radius:28px 28px 0 0;z-index:5;padding:10px 15px 0;animation:up .35s var(--ease)}
+@keyframes up{from{transform:translateY(100%)}}
+.handle{width:41px;height:4px;border-radius:2px;background:#555;margin:0 auto 6px}
+.sh-top{display:flex;align-items:center;gap:6px;margin-left:-4px}
+.sh-top .ttl{flex:1;font-size:22px;font-weight:400}
+.sh-btn{width:34px;height:34px;border-radius:17px;background:var(--pill);display:grid;place-items:center}
+.sh-btn .ic{width:15px;height:15px}
+.sh-meta{font-size:13px;color:#cfcfcf;margin-top:16px;line-height:24px}
+.sh-acts{display:flex;gap:8px;margin-top:16px}
+.sh-div{height:1px;background:#222;margin:13px -15px 0}
+.sh-img{font-size:14px;color:#cfcfcf;margin-top:22px}
+.sh-photo{margin-top:16px;height:200px;border-radius:24px;overflow:hidden;background:#222}
+.sh-photo img{width:100%;height:100%;object-fit:cover;display:block}
+
+/* ---------- Note ---------- */
+.note{position:absolute;left:0;right:0;top:0;bottom:calc(var(--bar-b) + 48px);overflow-y:auto;scrollbar-width:none;padding:calc(96px + var(--sat)) 38px 20px 24px;
+  font-size:20px;line-height:26px;white-space:pre-wrap;word-break:break-word}
+.note::-webkit-scrollbar{display:none}
+.aa{font-size:20px;font-weight:400}
+
+/* ---------- Réveil qui sonne ---------- */
+.wake{position:absolute;inset:0;background:#000;z-index:20;display:flex;flex-direction:column;align-items:center;animation:fadein .5s}
+@keyframes fadein{from{opacity:0}}
+.wake .big{margin-top:calc(250px + var(--sat));font-size:110px;line-height:125px;font-weight:200;letter-spacing:-.01em}
+.wake .date{font-size:15px;color:#cfcfcf}
+.wake .info{font-size:15px;color:var(--gray);text-align:center;max-width:225px;margin-top:12px;line-height:19px}
+.wake .acts{position:absolute;bottom:calc(72px + var(--sab));display:flex;gap:8px}
+
+/* ---------- Clavier ---------- */
+.kb{position:absolute;left:0;right:0;bottom:0;height:calc(var(--kb-h) + var(--sab));padding:0 4px var(--sab);font-family:var(--kfont);transition:transform .4s var(--ease),opacity .3s;z-index:7}
+.kb.hidden{transform:translateY(105%);opacity:0;pointer-events:none}
+.row{display:flex;height:53px}
+.key{flex:1;position:relative;display:grid;place-items:center;font-size:19px;font-weight:200;cursor:pointer}
+.key::before{content:"";position:absolute;inset:6px 2px;border-radius:10px;background:rgba(255,255,255,0);transition:background .25s}
+.key.down::before{background:rgba(255,255,255,.08);transition:none}
+.kl{position:relative;transition:transform .12s}
+.key.down .kl{transform:scale(1.25)}
+.kl.small{font-size:12px;font-weight:300}
+.ki{position:relative;opacity:.9}
+.ki svg{width:20px;height:20px}
+.ki.lit svg path{fill:currentColor}
+.kspace{width:80%;height:30px;border:1px solid rgba(255,255,255,.06);border-radius:8px}
+.apop{position:absolute;bottom:calc(100% - 4px);display:flex;background:#222;border-radius:12px;padding:4px;z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+.apop.c{left:50%;transform:translateX(-50%)}.apop.l{left:0}.apop.r{right:0}
+.apop span{width:34px;height:44px;display:grid;place-items:center;border-radius:8px;font-size:20px}
+.apop span.on{background:var(--send);color:#000}
+
+.ctx{position:absolute;left:16px;top:calc(136px + var(--sat));z-index:8;background:#1c1c1c;border-radius:16px;padding:6px 16px;min-width:260px;box-shadow:0 12px 30px rgba(0,0,0,.6);animation:rise .18s var(--ease)}
+/* ---------- Journal (repris de la v1, aux valeurs de la v2) ---------- */
+.term{position:absolute;inset:0;transition:transform .5s var(--ease);touch-action:none}
+.term .flow,.term .tchat,.term .sugg-c,.term .note,.term .wcol,.term .alist{touch-action:pan-y}
+.journal{position:absolute;inset:0;background:#000;z-index:40;transition:transform .5s var(--ease)}
+.term.dragging,.journal.dragging{transition:none}
+.jscroll{position:absolute;inset:0;overflow-y:auto;padding:calc(70px + var(--sat)) 0 calc(110px + var(--sab));scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y}
+.jscroll::-webkit-scrollbar{display:none}
+.jtitle{font-size:28px;font-weight:300;line-height:34px;padding:30px 24px 12px}
+.jsec:first-child .jtitle{padding-top:0}
+.jcard{background:var(--card);overflow:hidden}   /* bord à bord, comme les listes de WhatsApp */
+.jhero{height:170px;background:#1d1d1d}
+.jhero img,.jgrid img{width:100%;height:100%;object-fit:cover;display:block}
+.jgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+.jgrid div{aspect-ratio:1;background:#1d1d1d;overflow:hidden}
+/* lignes du journal : mesures de WhatsApp / Messages (avatar 56, nom 17, aperçu 15 sur 2 lignes, heure à droite, filet à partir du texte) */
+.jit{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:84px;padding:12px 16px;text-align:left}
+.jit + .jit::before{content:"";position:absolute;top:0;left:84px;right:0;height:1px;transform:scaleY(.5);transform-origin:top;background:#3a3a3a}
+.jlead{width:56px;height:56px;flex:none}
+.jav{width:56px;height:56px;border-radius:50%;background:#2a2a2a;display:flex;align-items:center;justify-content:center;font-size:21px;letter-spacing:.02em;overflow:hidden}
+.jav img{width:100%;height:100%;object-fit:cover;display:block}
+.jicon{background:#1f1f1f}
+.jicon .ic{width:24px;height:24px}
+.jside{align-self:flex-start;display:flex;flex-direction:column;align-items:flex-end;gap:8px;padding-top:2px;flex:none}
+.jt{font-size:15px;line-height:20px;font-weight:400;color:#9a9aa0}
+.jt.un{color:var(--signal)}
+.jit:active{background:rgba(255,255,255,.03)}
+.jtx{flex:1;min-width:0}
+.jnm{font-size:17px;line-height:22px;font-weight:500;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jpv{font-size:16px;line-height:21px;font-weight:400;color:#9a9aa0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px}
+.jdot{width:10px;height:10px;border-radius:50%;background:var(--signal);flex:none}
+.jth{width:44px;height:44px;border-radius:10px;overflow:hidden;flex:none;background:#222}
+.jth img{width:100%;height:100%;object-fit:cover}
+.jwhen{font-size:15px;font-weight:400;color:#9a9aa0;white-space:nowrap}
+.jtag{font-size:12px;color:var(--gray);border:1px solid #2a2a2a;border-radius:8px;padding:1px 6px;margin-left:2px}
+.jend{text-align:center;color:var(--gray);font-size:15px;padding:40px 0}
+.jempty{text-align:center;color:var(--gray);font-size:17px;padding:120px 0}
+.jfade{position:absolute;left:0;right:0;bottom:0;height:calc(110px + var(--sab));background:linear-gradient(rgba(0,0,0,0),#000 60%);pointer-events:none}
+.jfilters{position:absolute;left:0;right:0;bottom:calc(24px + var(--sab));display:flex;gap:8px;overflow-x:auto;padding:0 16px;scrollbar-width:none;touch-action:pan-x}
+.jfilters::-webkit-scrollbar{display:none}
+.jfilters button{flex:none;height:40px;border-radius:20px;background:var(--pill);padding:0 14px;font-size:17px;font-weight:400}
+.jfilters button.on{background:var(--send);color:#000}
+.jfilters button{position:relative}
+.fdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--signal);margin-left:7px;vertical-align:2px}
+.jfilters .jloupe{width:40px;padding:0;display:grid;place-items:center}
+.jsearch{position:absolute;left:16px;right:16px;bottom:var(--bar-b);height:40px;border-radius:20px;background:var(--pill);display:flex;align-items:center;gap:10px;padding:0 4px 0 14px;animation:rise .2s var(--ease)}
+.jsearch .jq{flex:1;min-width:0;font-size:18px;white-space:nowrap;overflow:hidden;display:flex;align-items:center}
+.jsearch .jph{color:#7a7872;margin-left:4px}
+.jsearch .jx{width:32px;height:32px;border-radius:16px;display:grid;place-items:center}
+.jsearch .jx .ic{width:14px;height:14px}
+.jfade.search{height:calc(var(--bar-b) + 70px);background:linear-gradient(rgba(0,0,0,0),#000 25%)}
+.journal .jkb{background:#000}
+.journal.searching .jscroll{padding-bottom:calc(var(--bar-b) + 70px)}
+
+/* ---------- Application extérieure ---------- */
+.appview{position:absolute;inset:0;z-index:45;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:transform .35s var(--ease),border-radius .35s;overflow:hidden}
+.appview.dragging{transition:none}
+.appname{font-size:34px;font-weight:300}
+.appnote{font-size:15px;color:rgba(255,255,255,.55);margin-top:8px}
+.apphint{position:absolute;bottom:calc(44px + var(--sab));font-size:13px;color:rgba(255,255,255,.4)}
+.homezone{position:absolute;left:0;right:0;bottom:0;height:calc(34px + var(--sab));display:grid;place-items:center;cursor:grab;touch-action:none}
+.homezone i{width:134px;height:5px;border-radius:3px;background:#fff;opacity:.85}
+.app-enter-active{transition:transform .4s var(--ease),opacity .25s}
+.app-leave-active{transition:transform .35s var(--ease),opacity .3s}
+.app-enter-from{transform:scale(.6);opacity:0}
+.app-leave-to{transform:translateY(-30%) scale(.5)!important;opacity:0}
+
+/* ---------- Veille et verrouillage (repris de la v1) ---------- */
+.sleep{position:absolute;inset:0;background:#000;z-index:50;cursor:pointer}
+.sleepfade-leave-active{transition:opacity .4s ease}
+.sleepfade-leave-to{opacity:0}
+.lockw{position:absolute;top:calc(36px + var(--sat));left:0;right:0;display:flex;flex-direction:column;align-items:center;z-index:9;pointer-events:none;transition:opacity .5s ease}
+.lockw.fading{opacity:0}
+.lock{width:18px;height:18px;pointer-events:auto;cursor:default}
+.lock path,.lock rect{stroke:#fff;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
+.lock path{fill:none}
+.lock rect{fill:#000}
+.shackle{transition:transform .5s cubic-bezier(.3,.7,.3,1)}
+.lockw.opening .shackle,.lockw.open .shackle,.lockw.fading .shackle{transform:translateY(-3.4px)}
+.lockw.fail .lock{cursor:pointer}
+.lockw.shake .lock{animation:shake .45s}
+@keyframes shake{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+.lhint{margin-top:8px;font-size:14px;color:#8f8b84;opacity:0;transition:opacity .3s}
+.lhint.show{opacity:1}
+.pcheck{display:flex;gap:6px;align-items:center;margin:3px 0;cursor:pointer}
+.still{animation:none!important}
+.hchip{max-width:270px;overflow:hidden}
+.hchip .hq{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:rtl;unicode-bidi:plaintext}
+.sres{position:absolute;left:16px;right:16px;top:calc(76px + var(--sat));bottom:calc(var(--bar-b) + 52px);overflow-y:auto;scrollbar-width:none;touch-action:pan-y;
+  -webkit-mask-image:linear-gradient(#000 calc(100% - 24px),transparent);mask-image:linear-gradient(#000 calc(100% - 24px),transparent);padding-bottom:20px}
+.sres::-webkit-scrollbar{display:none}
+.ssec{margin-bottom:14px;animation:rise .18s var(--ease)}
+.scard{background:var(--card);border-radius:16px;padding:6px 16px}
+.sempty{color:var(--gray);font-size:15px;padding:8px}
+.term .sres{touch-action:pan-y}
+.modechip{gap:8px;padding:0 12px 0 10px;font-size:20px}
+.modechip .caret{margin-left:-7px}   /* annule l'écart de la puce : le curseur colle au texte */
+.moremenu{max-height:224px}
+.srow.soon{opacity:.55}
+.bar .pill.on{background:#3a3833}
+.appdetail{font-size:18px;color:rgba(255,255,255,.8);margin-top:10px}
+.mic.rec{background:var(--send);color:#000;animation:micpulse 1.2s ease-in-out infinite}
+@keyframes micpulse{50%{box-shadow:0 0 0 7px rgba(233,229,220,.16)}}
+.listening{color:var(--gray);margin-left:2px}   /* comme un texte indicatif : le curseur est avant */
+.dlog{position:absolute;left:8px;right:8px;top:calc(110px + var(--sat));z-index:29;background:rgba(20,20,20,.88);border:1px solid #333;border-radius:10px;padding:8px 10px;font:11px/15px ui-monospace,Menlo,monospace;color:#9f9;pointer-events:none;max-height:260px;overflow:hidden}
+.dlog b{display:block;color:#fff;font-weight:500;margin-bottom:2px}
+.toast{position:absolute;left:50%;top:calc(70px + var(--sat));transform:translateX(-50%);z-index:30;background:#1f1f1f;color:#ddd;font-size:14px;padding:8px 14px;border-radius:12px;white-space:nowrap;animation:rise .2s var(--ease);pointer-events:none;max-width:340px;overflow:hidden;text-overflow:ellipsis}
+</style>
+</head>
+<body>
+<div id="app" class="page">
+
+  <!-- ================= PANNEAU (bureau) ================= -->
+  <aside class="panel">
+    <h1>Bezoar v2 · English</h1>
+    <div class="sub">Object and action suggestions · from Figma, Déclinaisons page</div>
+
+    <div class="pgroup">
+      <div class="plabel">Screen</div>
+      <div class="pbtns">
+        <button @click="sleep()">Sleep</button>
+        <button @click="wake()">Wake</button>
+        <button @click="journalOpen ? closeJournal() : openJournal()">Log</button>
+      </div>
+      <label class="pcheck"><input type="checkbox" v-model="faceOk"> Face ID succeeds</label>
+    </div>
+    <div class="pgroup">
+      <div class="plabel">Flows</div>
+      <div class="pbtns">
+        <button @click="demo('Ma')">Write to Mom</button>
+        <button @click="demo('@')">Start with @</button>
+        <button @click="demo('16 bd Be')">Directions</button>
+        <button @click="demo('ala')">Alarms</button>
+        <button @click="demo('ins')">Open an app (“ins”)</button>
+        <button @click="demo('alarm 7am')">“alarm 7am”</button>
+        <button @click="demo('alarm 7am every weekday')">… every weekday</button>
+        <button @click="openNote(NOTES[0])">Note</button>
+        <button @click="ring()">Next morning, 7:00</button>
+        <button @click="simulateDictation('alarm at seven but only tomorrow')">Simulated dictation: alarm</button>
+        <button @click="toggleDlog()">Dictation log (also: long press on a mic)</button>
+        <button @click="reset()">Home</button>
+      </div>
+    </div>
+    <div class="pgroup">
+      <div class="plabel">Chosen contact</div>
+      <div class="pbtns">
+        <button :class="{on:opt.contact==='libre'}" @click="opt.contact='libre'">Free text</button>
+        <button :class="{on:opt.contact==='adaptive'}" @click="opt.contact='adaptive'">Adaptive UX</button>
+      </div>
+      <div class="sub" style="margin:0">Alarm and address: free text, then adaptive UX once the tool is opened (Alarms, Maps).</div>
+    </div>
+    <div class="pgroup">
+      <div class="plabel">Computer keyboard</div>
+      <ul class="help">
+        <li><b>Typing</b> writes into the phone</li>
+        <li><b>Enter</b> picks the first suggestion or sends</li>
+        <li><b>Shift + Enter</b> adds a line break</li>
+        <li><b>Mic</b>: real dictation in Chrome or Safari (the command is sent on its own at the end of the sentence)</li>
+        <li><b>Space</b> wakes the screen</li>
+        <li><b>Swipe up</b>, scroll wheel or <b>Page ↓</b>: log (Page ↑ or pull down to go back)</li>
+        <li><b>Esc</b> goes back home, then to sleep</li>
+      </ul>
+    </div>
+  </aside>
+
+  <!-- ================= TÉLÉPHONE ================= -->
+  <div class="phone-wrap" :style="{transform:`scale(${scale})`}">
+    <div class="phone" @click="onPhoneTap">
+      <div class="lockw" v-show="lockState!=='hidden'" :class="[lockState,{shake:shaking}]">
+        <svg class="lock" viewBox="0 0 24 24" @click.stop="onLockTap">
+          <path class="shackle" d="M8.5 11.2V7.6a3.5 3.5 0 0 1 7 0V15.5"/>
+          <rect x="5.8" y="10.6" width="12.4" height="9.4" rx="1.8"/>
+        </svg>
+        <div class="lhint" :class="{show:!!lockHint}">{{ lockHint }}</div>
+      </div>
+      <div class="term" :class="{dragging:jDragging}" :style="termStyle" @pointerdown="termDown" @wheel="onTermWheel" @click.capture="clickGuard">
+
+      <!-- ===== Plan plein écran (option UX adaptive) ===== -->
+      <template v-if="view==='plan'">
+        <div class="fullmap" v-html="mapSvg('full')"></div>
+        <div class="fade" style="height:calc(162px + var(--sat))"></div>
+        <div class="hdr">
+          <span class="chip"><span class="ic" v-html="icon('pin')"></span>Map</span>
+          <span class="grow"></span>
+          <button class="round" @click="reset()"><span class="ic" v-html="icon('x')"></span></button>
+        </div>
+        <div class="hdr" style="top:calc(80px + var(--sat))">
+          <span class="chip"><span class="ic" v-html="icon('pin')"></span>{{ place.name }} <span class="sub">{{ place.sub }}</span></span>
+        </div>
+        <div class="sheet">
+          <div class="handle"></div>
+          <div class="sh-top">
+            <span class="ic" style="width:36px;height:36px" v-html="icon('pinbig')"></span>
+            <span class="ttl">{{ place.name }}</span>
+            <button class="sh-btn" @click="toast('Share place')"><span class="ic" v-html="icon('share')"></span></button>
+            <button class="sh-btn" @click="reset()"><span class="ic" v-html="icon('x')"></span></button>
+          </div>
+          <div class="sh-meta">{{ place.long }}<br>{{ place.eta }}</div>
+          <div class="sh-acts">
+            <button class="pill" @click="route()"><span class="ic" v-html="icon('route')"></span>Directions</button>
+            <button class="pill" @click="showIn()">Show in…</button>
+            <button class="pill icon" @click="toast('Added to a note')"><span class="ic" v-html="icon('note')"></span></button>
+          </div>
+          <div class="sh-div"></div>
+          <div class="sh-img">Images</div>
+          <div class="sh-photo"><img :src="'https://picsum.photos/seed/beaumarchais/700/400'" alt="" onerror="this.remove()"></div>
+        </div>
+      </template>
+
+      <!-- ===== Objet Réveils ===== -->
+      <template v-else-if="view==='alarms'">
+        <div class="hdr">
+          <span class="chip"><span class="ic" v-html="icon('alarm')"></span>Alarms</span>
+          <span class="grow"></span>
+          <button class="round" @click="closeAlarms()"><span class="ic" v-html="icon('check')"></span></button>
+        </div>
+        <div class="alist">
+          <button v-for="a in alarms" :key="a.id" class="arow" :class="{sel:a.id===selAlarm}" @click="selectAlarm(a)">
+            <span class="t"><div class="time">{{ fmt(a) }}</div><div class="when">{{ daysLabel(a, true) }}</div></span>
+            <span class="switch" :class="{on:a.on}" @click.stop="a.on=!a.on"></span>
+          </button>
+          <button class="arow add" @click="addAlarm()">+</button>
+        </div>
+        <!-- bas fixe : note, jours et molette ; seule la liste au-dessus défile -->
+        <div class="afix">
+          <span class="anote">Add a label</span>
+          <div class="dpills" v-if="cur">
+            <button v-for="(d,i) in DAYS3" :key="d" class="dpill" :class="{on:cur.days.includes(i)}" @click="toggleDay(cur,i)">{{ d }}</button>
+          </div>
+        </div>
+        <div class="wheel" v-if="cur">
+          <div class="wcol" ref="hCol" @scroll="onWheel('h',$event)">
+            <div class="pad"></div>
+            <div v-for="h in 24" :key="h" class="witem" :style="wstyle(h-1, wh)">{{ h-1 }}</div>
+            <div class="pad"></div>
+          </div>
+          <div class="wsep">:</div>
+          <div class="wcol" ref="mCol" @scroll="onWheel('m',$event)">
+            <div class="pad"></div>
+            <div v-for="m in 60" :key="m" class="witem" :style="wstyle(m-1, wm)">{{ String(m-1).padStart(2,'0') }}</div>
+            <div class="pad"></div>
+          </div>
+        </div>
+      </template>
+
+      <!-- ===== Note ===== -->
+      <template v-else-if="view==='note'">
+        <div class="hdr">
+          <button class="round" @click="reset()"><span class="ic" v-html="icon('x')"></span></button>
+          <span class="grow"></span>
+          <button class="round" @click="toast('Share, move, delete…')"><span class="ic" v-html="icon('more')"></span></button>
+          <button class="round" @click="saveNote()"><span class="ic" v-html="icon('check')"></span></button>
+        </div>
+        <div class="note" ref="noteEl">{{ noteText }}<span class="caret"></span></div>
+        <div class="bar">
+          <button class="pill icon aa" @click="toast('Formatting')">Aa</button>
+          <button class="pill icon" @click="toggleCheck()"><span class="ic" v-html="icon('checklist')"></span></button>
+          <span class="grow"></span>
+          <button class="pill icon mic" :class="{rec:dict.on}" @click.stop="toggleDictation()"><span class="ic" v-html="icon('mic')"></span></button>
+        </div>
+      </template>
+
+      <!-- ===== Échange avec un outil (« réveil 7h ») ===== -->
+      <template v-else-if="tchat.length">
+        <div class="hdr">
+          <span class="grow"></span>
+          <button class="round" @click="reset()"><span class="ic" v-html="icon('check')"></span></button>
+        </div>
+        <div class="tchat" ref="tchatEl">
+          <template v-for="it in tchat" :key="it.id">
+            <div v-if="it.type==='me'" class="bub" :class="{still:it.still}"><span>{{ it.text }}</span></div>
+            <template v-else-if="it.type==='alarm'">
+              <div class="acard" :class="{still:it.still}">
+                <div class="t">
+                  <div class="time">{{ fmt(it.alarm) }}</div>
+                  <div class="when">{{ daysLabel(it.alarm) }}</div>
+                  <div class="days">
+                    <button v-for="(d,i) in DAYS2" :key="d" class="day" :class="{on:it.alarm.days.includes(i)}" @click="toggleDay(it.alarm,i)">{{ d }}</button>
+                  </div>
+                </div>
+                <span class="switch" :class="{on:it.alarm.on}" @click="it.alarm.on=!it.alarm.on"></span>
+              </div>
+              <button class="tlink" @click="openAlarms(it.alarm)"><span class="ic" v-html="icon('open')"></span>Open Alarms</button>
+            </template>
+            <div v-else-if="it.type==='typing'" class="typing"><i></i><i></i><i></i></div>
+            <template v-else-if="it.type==='ai'">
+              <div class="areply" :class="{long:it.long}">{{ it.text }}<span v-if="it.streaming" class="scaret"></span></div>
+              <div v-if="it.note" class="tnote"><span class="ic" style="width:16px;height:16px" v-html="icon('clip')"></span>{{ it.note }}</div>
+              <div v-else style="height:26px"></div>
+            </template>
+          </template>
+        </div>
+        <div class="bar">
+          <button class="pill icon" @click="toast('Attach a file')"><span class="ic" v-html="icon('plus')"></span></button>
+          <div class="inp"><span>{{ text }}</span><i class="caret"></i></div>
+          <button class="pill icon mic" :class="{rec:dict.on}" @click.stop="toggleDictation()"><span class="ic" v-html="icon('mic')"></span></button>
+          <button class="send" :class="{off:!text.trim()}" @click="send()"><span class="ic" v-html="icon('up')"></span></button>
+        </div>
+      </template>
+
+      <!-- ===== Contact choisi ===== -->
+      <template v-else-if="chip && chip.kind==='contact'">
+        <div class="ta" :style="adaptive ? {} : {bottom:'calc(var(--bar-b) + 48px)'}">
+          <div class="flow" ref="flowEl">
+            <div :style="{height: adaptive ? 'calc(100px + var(--sat))' : spacerH + 'px'}"></div>
+            <div class="hist" ref="histEl">
+              <div v-for="m in thread" :key="m.id" class="msg" :class="[m.from==='me'?'out':'in',{new:m.fresh}]">
+                {{ m.text }}<div v-if="m.from==='me' && m.status" class="st">{{ m.status }}</div>
+              </div>
+            </div>
+            <div v-if="!adaptive" class="line withchip" ref="lineEl">
+              <button class="chip" @click="toast('Contact info (idea)')"><span class="ic" v-html="icon('at')"></span>{{ chip.c.name }}</button><span class="typed">{{ text }}</span><i class="caret"></i>
+            </div>
+          </div>
+        </div>
+        <div class="fade"></div>
+        <!-- choix du canal (WhatsApp, Signal…) : sans modéliser ce qui se passe derrière -->
+        <template v-if="adaptive && chanOpen">
+          <div class="chanveil" @click="chanOpen=false"></div>
+          <div class="chanmenu">
+            <div class="cm-t">Default channel</div>
+            <button v-for="ch in chans" :key="ch.id" class="cm-row" @click="pickChan(ch)">
+              <i class="cm-dot" :class="{on:ch.id===curChan.id}"></i>
+              <span class="ic" v-html="icon(ch.icon)"></span>
+              <span class="cm-l">{{ ch.label }}<em v-if="ch.handle"> {{ ch.handle }}</em></span>
+              <span class="cm-w">{{ ch.when }}</span>
+            </button>
+            <div class="cm-sep"></div>
+            <div class="cm-row cm-agg" @click="aggregated=!aggregated"><span class="cm-l">Merged view</span><span class="switch" :class="{on:aggregated}"></span></div>
+          </div>
+        </template>
+        <div class="hdr">
+          <button v-if="adaptive" class="chip atchip" @click="toast('Contact info (idea)')"><span class="ic" v-html="icon('at')"></span>{{ chip.c.name }}</button>
+          <button v-if="adaptive" class="chip chanchip" :class="{open:chanOpen}" @click.stop="chanOpen=!chanOpen"><span class="ic" v-html="icon(curChan.icon)"></span><span class="ic chev" v-html="icon('chevdown')"></span></button>
+          <span class="grow"></span>
+          <button class="round" @click="toast('Calling ' + chip.c.name + '…')"><span class="ic" v-html="icon('phone')"></span></button>
+          <button class="round" @click="toast('Video call with ' + chip.c.name + '…')"><span class="ic" v-html="icon('video')"></span></button>
+          <button class="round" @click="reset()"><span class="ic" v-html="icon('x')"></span></button>
+        </div>
+        <div class="bar">
+          <button class="pill icon" @click="toast('Attach a file')"><span class="ic" v-html="icon('plus')"></span></button>
+          <template v-if="adaptive">
+            <div class="inp"><span>{{ text }}</span><i class="caret"></i></div>
+            <button class="send" :class="{off:!text.trim()}" @click="send()"><span class="ic" v-html="icon('up')"></span></button>
+          </template>
+          <template v-else>
+            <span class="grow"></span>
+            <button class="pill icon mic" :class="{rec:dict.on}" @click.stop="toggleDictation()"><span class="ic" v-html="icon('mic')"></span></button>
+            <button class="send" :class="{off:!text.trim()}" @click="send()"><span class="ic" v-html="icon('plane')"></span></button>
+          </template>
+        </div>
+      </template>
+
+      <!-- ===== Saisie : repos, suggestions, @, adresse ===== -->
+      <template v-else>
+        <div class="ta" v-if="!idle || dict.on">
+          <div v-if="!(chip && (chip.kind==='at' || chip.kind==='search'))" class="line" :class="{withchip:chip}">
+            <template v-if="chip && MODES[chip.kind]">
+              <span class="chip modechip"><span class="ic" v-html="icon(MODES[chip.kind].icon)"></span>{{ text }}<i class="caret"></i></span>
+            </template>
+            <template v-else>
+              <button v-if="chip && chip.kind==='place'" class="chip" @click.stop="ctx=!ctx"><span class="ic" v-html="icon('pin')"></span>{{ chip.p.name }} <span class="sub">{{ chip.p.sub }}</span></button><span class="typed">{{ text }}</span><i class="caret"></i><span v-if="dict.on && idle" class="listening">Listening…</span>
+            </template>
+          </div>
+          <!-- aperçu d'une commande de réveil -->
+          <div v-if="!chip && preview" style="padding:13px 16px 0">
+            <div class="acard">
+              <div class="t">
+                <div class="time">{{ fmt(preview) }}</div>
+                <div class="when">{{ daysLabel(preview) }}</div>
+                <div class="days"><span v-for="(d,i) in DAYS2" :key="d" class="day" :class="{on:preview.days.includes(i)}">{{ d }}</span></div>
+              </div>
+              <span class="switch on"></span>
+            </div>
+          </div>
+        </div>
+        <div class="hdr" v-if="!idle || dict.on">
+          <!-- @ et Recherche : la saisie part tout en haut à gauche, comme dans un outil déjà ouvert -->
+          <span v-if="chip && chip.kind==='at'" class="chip atchip hchip"><span class="ic" v-html="icon('at')"></span><span class="hq">{{ text }}</span><i class="caret"></i></span>
+          <span v-else-if="chip && chip.kind==='search'" class="chip modechip hchip"><span class="ic" v-html="icon('search')"></span><span class="hq">{{ text }}</span><i class="caret"></i></span>
+          <span class="grow"></span>
+          <button class="round" @click="reset()"><span class="ic" v-html="icon('x')"></span></button>
+        </div>
+
+        <!-- Résultats de recherche, façon Spotlight -->
+        <div v-if="chip && chip.kind==='search'" class="sres">
+          <div v-for="sec in searchResults" :key="sec.title" class="ssec">
+            <div class="sugg-t">{{ sec.title }}</div>
+            <div class="scard">
+              <button v-for="r in sec.rows" :key="r.key" class="srow" @click="openResult(r)">
+                <span class="ic" v-html="icon(r.icon)"></span><span>{{ r.label }}</span><span class="sub">{{ r.sub }}</span>
+              </button>
+            </div>
+          </div>
+          <div v-if="!searchResults.length" class="sempty">No results on the phone</div>
+        </div>
+
+        <div v-if="moreOpen && idle" class="sugg" @click.stop>
+          <div class="sugg-t">Start with</div>
+          <div class="sugg-c moremenu" :class="{more:MORE.length>5}">
+            <button v-for="o in MORE" :key="o.id" class="srow" :class="{soon:!MODES[o.id]}" @click="pickMore(o)">
+              <span class="ic" v-html="icon(o.icon)"></span><span>{{ o.label }}</span><span class="sub">{{ o.sub }}</span>
+            </button>
+          </div>
+        </div>
+
+        <div v-if="suggShown && suggestions.length" class="sugg">
+          <div v-if="suggTitle" class="sugg-t">{{ suggTitle }}</div>
+          <div class="sugg-c" :class="{more:suggestions.length>3}" :key="suggKey">
+            <button v-for="s in suggestions" :key="s.type+s.label+s.sub" class="srow" @click="choose(s)">
+              <span class="ic" v-html="icon(s.icon)"></span><span>{{ s.label }}</span><span class="sub">{{ s.sub }}</span>
+            </button>
+          </div>
+        </div>
+
+        <div v-if="chip && chip.kind==='place'" class="mapcard" @click="openPlan()" v-html="mapSvg('card', chip.p.name)"></div>
+        <div v-if="ctx && chip && chip.kind==='place'" class="ctx" @click.stop>
+          <button class="srow" @click="openPlan()"><span class="ic" v-html="icon('pin')"></span>Open in Maps</button>
+          <button class="srow" @click="ctx=false; toast('Opens Google Maps (external app)')"><span class="ic" v-html="icon('open')"></span>Open in Google Maps</button>
+        </div>
+
+        <div class="bar">
+          <template v-if="idle">
+            <button class="pill icon" @click="startSearch()"><span class="ic" v-html="icon('search')"></span></button>
+            <button class="pill icon" @click="startAt()"><span class="ic" v-html="icon('at')"></span></button>
+            <button class="pill icon" @click="openNote(null)"><span class="ic" v-html="icon('note')"></span></button>
+            <button class="pill icon" :class="{on:moreOpen}" @click.stop="moreOpen=!moreOpen"><span class="ic" v-html="icon('more')"></span></button>
+            <span class="grow"></span>
+            <button class="pill icon mic" :class="{rec:dict.on}" @click.stop="toggleDictation()"><span class="ic" v-html="icon('mic')"></span></button>
+          </template>
+          <template v-else-if="chip && chip.kind==='at'">
+            <button class="pill" @click="toast('Opens the address book')">Open contacts</button>
+            <button class="pill icon" @click="toast('More actions')"><span class="ic" v-html="icon('more')"></span></button>
+            <span class="grow"></span>
+            <button class="send off"><span class="ic" v-html="icon('up')"></span></button>
+          </template>
+          <template v-else-if="chip && chip.kind==='search'">
+            <button class="pill" @click="webSearch(text)"><span class="ic" v-html="icon('globe')"></span>Search the web</button>
+            <span class="grow"></span>
+            <button class="pill icon mic" :class="{rec:dict.on}" @click.stop="toggleDictation()"><span class="ic" v-html="icon('mic')"></span></button>
+            <button class="send" :class="{off:!text.trim()}" @click="send()"><span class="ic" v-html="icon('up')"></span></button>
+          </template>
+          <template v-else-if="chip && MODES[chip.kind]">
+            <button v-if="MODES[chip.kind].open" class="pill" @click="modeOpen()">{{ MODES[chip.kind].open }}</button>
+            <span class="grow"></span>
+            <button class="pill icon mic" :class="{rec:dict.on}" @click.stop="toggleDictation()"><span class="ic" v-html="icon('mic')"></span></button>
+            <button class="send" :class="{off:!text.trim() || chip.kind!=='web'}" @click="send()"><span class="ic" v-html="icon('up')"></span></button>
+          </template>
+          <template v-else-if="chip && chip.kind==='place'">
+            <button v-for="a in placeActions" :key="a.label" class="pill" @click="a.run()"><span v-if="a.icon" class="ic" v-html="icon(a.icon)"></span>{{ a.label }}</button>
+            <span class="grow"></span>
+            <button class="send" @click="send()"><span class="ic" v-html="icon('up')"></span></button>
+          </template>
+          <template v-else-if="noteLike">
+            <button class="pill" @click="saveTyped()">Save note</button>
+            <span class="grow"></span>
+            <button class="pill icon mic" :class="{rec:dict.on}" @click.stop="toggleDictation()"><span class="ic" v-html="icon('mic')"></span></button>
+            <button class="send" @click="send()"><span class="ic" v-html="icon('up')"></span></button>
+          </template>
+          <template v-else>
+            <button v-if="cmd" class="pill" @click="openAlarms()"><span class="ic" v-html="icon('alarm')"></span>Open Alarm</button>
+            <button v-else class="pill" @click="search()"><span class="ic" v-html="icon('search')"></span>Search</button>
+            <button class="pill icon" @click="toast('More actions')"><span class="ic" v-html="icon('more')"></span></button>
+            <span class="grow"></span>
+            <button class="pill icon mic" :class="{rec:dict.on}" @click.stop="toggleDictation()"><span class="ic" v-html="icon('mic')"></span></button>
+            <button class="send" :class="{off:!text.trim()}" @click="send()"><span class="ic" v-html="icon('up')"></span></button>
+          </template>
+        </div>
+      </template>
+
+      <!-- ===== Clavier ===== -->
+      <div class="kb" :class="{hidden: view==='plan' || view==='alarms'}">
+        <div v-for="(r,ri) in rows" :key="layout+ri" class="row">
+          <div v-for="k in r" :key="k.id" class="key" :class="{down:downKey===k.id}" :style="{flex:k.flex||1}" @pointerdown.prevent="keyDown($event,k)">
+            <span v-if="k.type==='char'" class="kl">{{ layout==='alpha' ? k.k.toUpperCase() : k.k }}</span>
+            <span v-else-if="k.type==='num'" class="kl small">{{ layout==='alpha' ? '?123' : 'ABC' }}</span>
+            <span v-else-if="k.type==='space'" class="kspace"></span>
+            <span v-else class="ki" :class="{lit:k.type==='shift' && shift!=='off'}" v-html="icon(k.type==='shift' && shift==='lock' ? 'shiftlock' : k.type)"></span>
+            <div v-if="accent.key && accent.key.id===k.id" class="apop" :class="accent.align">
+              <span v-for="(v,vi) in accent.vars" :key="v" :data-v="vi" :class="{on:vi===accent.sel}">{{ shift!=='off' ? v.toUpperCase() : v }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== Le lendemain, 7:00 ===== -->
+      <div v-if="ringing" class="wake">
+        <div class="big">{{ fmt(ringing) }}</div>
+        <div class="date">{{ tomorrowLabel }}</div>
+        <div class="info">54°F · First meeting 9:30, Rare project check-in</div>
+        <div class="acts">
+          <button class="pill" @click="snooze()">Snooze 9 min</button>
+          <button class="pill main" @click="stopRing()">Stop</button>
+        </div>
+      </div>
+
+      </div><!-- /term -->
+
+      <!-- ===== Journal : faire glisser vers le haut depuis l'écran principal ===== -->
+      <section class="journal" :class="{dragging:jDragging, searching:jSearch}" :style="journalStyle">
+        <div class="jscroll" ref="jEl" @pointerdown="jPointerDown" @wheel="onJWheel" @click.capture="clickGuard">
+          <!-- Proposition : les actions à venir tout en haut, au-dessus d'Aujourd'hui -->
+          <div v-if="upcomingShown.length && (filter==='all' || filter==='upcoming')" class="jsec">
+            <h2 class="jtitle">Upcoming</h2>
+            <div class="jcard">
+              <button v-for="u in upcomingShown" :key="u.id" class="jit" @click="openUpcoming(u)">
+                <span class="jlead"><span class="jav jicon"><span class="ic" v-html="icon(u.icon)"></span></span></span>
+                <span class="jtx">
+                  <span class="jnm">{{ u.name }}<span v-if="u.ai" class="jtag">AI</span></span>
+                  <span class="jpv">{{ u.preview }}</span>
+                </span>
+                <span class="jwhen">{{ u.when }}</span>
+              </button>
+            </div>
+          </div>
+          <div v-for="sec in filteredSections" :key="sec.id" class="jsec">
+            <h2 class="jtitle">{{ sec.title }}</h2>
+            <div class="jcard">
+              <div v-if="sec.showHero" class="jhero"><img :src="photo(sec.hero,800,400)" loading="lazy" alt="" onerror="this.remove()"></div>
+              <div v-if="sec.showGrid" class="jgrid"><div v-for="ph in sec.photos" :key="ph"><img :src="photo(ph,300,300)" loading="lazy" alt="" onerror="this.remove()"></div></div>
+              <button v-for="it in sec.items" :key="it.id" class="jit" @click="openItem(it)">
+                <span class="jlead">
+                  <span v-if="it.contact" class="jav"><img v-if="avatarUrl(it.contact)" :src="avatarUrl(it.contact)" loading="lazy" alt="" onerror="this.remove()"><template v-else>{{ initials(it.name) }}</template></span>
+                  <span v-else class="jav jicon"><span class="ic" v-html="icon(JICON[it.type])"></span></span>
+                </span>
+                <span class="jtx">
+                  <span class="jnm">{{ it.name }}</span>
+                  <span class="jpv">{{ it.preview }}</span>
+                </span>
+                <span v-if="it.thumb" class="jth"><img :src="photo(it.thumb,100,100)" loading="lazy" alt="" onerror="this.remove()"></span>
+                <span class="jside"><span class="jt" :class="{un:it.unread}">{{ it.t }}</span><i v-if="it.unread" class="jdot"></i></span>
+              </button>
+            </div>
+          </div>
+          <div v-if="!filteredSections.length && !(filter==='upcoming' && upcomingShown.length)" class="jempty">Nothing to show</div>
+          <div v-else class="jend">Beginning of history</div>
+        </div>
+        <div class="jfade" :class="{search:jSearch}"></div>
+        <div v-if="!jSearch" class="jfilters">
+          <button class="jloupe" @click="startJSearch()"><span class="ic" v-html="icon('search')"></span></button>
+          <button v-for="f in FILTERS" :key="f.id" :class="{on:filter===f.id}" @click="setFilter(f.id)">{{ f.label }}<i v-if="filterDot(f.id)" class="fdot"></i></button>
+        </div>
+        <div v-else class="jsearch">
+          <span class="ic" v-html="icon('search')"></span>
+          <span class="jq">{{ jQuery }}<i class="caret"></i><span v-if="!jQuery" class="jph">Search the log</span></span>
+          <button class="jx" @click="stopJSearch()"><span class="ic" v-html="icon('x')"></span></button>
+        </div>
+      <!-- clavier de la recherche dans le journal -->
+      <div v-if="jSearch" class="kb jkb">
+        <div v-for="(r,ri) in rows" :key="layout+ri" class="row">
+          <div v-for="k in r" :key="k.id" class="key" :class="{down:downKey===k.id}" :style="{flex:k.flex||1}" @pointerdown.prevent="keyDown($event,k)">
+            <span v-if="k.type==='char'" class="kl">{{ layout==='alpha' ? k.k.toUpperCase() : k.k }}</span>
+            <span v-else-if="k.type==='num'" class="kl small">{{ layout==='alpha' ? '?123' : 'ABC' }}</span>
+            <span v-else-if="k.type==='space'" class="kspace"></span>
+            <span v-else class="ki" :class="{lit:k.type==='shift' && shift!=='off'}" v-html="icon(k.type==='shift' && shift==='lock' ? 'shiftlock' : k.type)"></span>
+            <div v-if="accent.key && accent.key.id===k.id" class="apop" :class="accent.align">
+              <span v-for="(v,vi) in accent.vars" :key="v" :data-v="vi" :class="{on:vi===accent.sel}">{{ shift!=='off' ? v.toUpperCase() : v }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      </section>
+
+      <!-- ===== Application extérieure (non prototypée) ===== -->
+      <transition name="app">
+        <div v-if="appOpen" class="appview" :class="{dragging:appDrag!==0}" :style="{background:appOpen.color, transform:`translateY(${appDrag}px) scale(${1 + appDrag/2000})`, borderRadius: appDrag ? '40px' : '0'}">
+          <div class="appname">{{ appOpen.name }}</div>
+          <div v-if="appOpen.detail" class="appdetail">{{ appOpen.detail }}</div>
+          <div class="appnote">App not prototyped</div>
+          <div class="apphint">Swipe up to go back to the keyboard</div>
+          <div class="homezone" @pointerdown="appDown" @pointermove="appMove" @pointerup="appUp" @pointercancel="appUp"><i></i></div>
+        </div>
+      </transition>
+
+      <div v-if="toastMsg" class="toast" :key="toastKey">{{ toastMsg }}</div>
+      <div v-if="dlog.show" class="dlog"><b>Dictation · build {{ BUILD }}</b><div v-for="(l,i) in dlog.lines" :key="i">{{ l }}</div><div v-if="!dlog.lines.length">Tap a mic to start. Long press a mic to hide.</div></div>
+      <transition name="sleepfade">
+        <div v-if="asleep" class="sleep" @click.stop="wake()"></div>
+      </transition>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   DONNÉES FICTIVES — à modifier librement pour itérer
+   ===================================================================== */
+const BUILD = '25';
+/* langue : la version anglaise (/en, générée par tools/make-en.py) a <html lang="en"> */
+const LANG = (document.documentElement.lang || 'fr').slice(0,2) === 'en' ? 'en' : 'fr';
+
+/* canaux de chaque contact (choix du canal par défaut dans la conversation) ; les autres contacts ont SMS + WhatsApp */
+const CHANNELS = {
+  maman: { def:'wa', list:[
+    { id:'sms', icon:'phone', label:'+33667891234', when:'24/11' },
+    { id:'wa', icon:'whatsapp', label:'Whatsapp', when:'today' },
+    { id:'signal', icon:'signal', label:'Signal', when:'1/10/2021' },
+    { id:'insta', icon:'instagram', label:'Instagram', handle:'@Adb_77', when:'17/11' } ] },
+};
+const channelsOf = c => CHANNELS[c.id] || { def:'wa', list:[ { id:'sms', icon:'phone', label:'SMS', when:'' }, { id:'wa', icon:'whatsapp', label:'Whatsapp', when:'today' } ] };
+
+const CONTACTS = [
+  { id:'maman', name:'Mom', sub:'Mobile',
+    convo:[['them','Are you coming tonight?'],['me','Yes, probably around 7'],['them','Great, I’m making ratatouille']],
+    replies:['Perfect, see you soon!','Ok, be careful'] },
+  { id:'albane',   name:'Albane',   sub:'Mobile', convo:[['me','What are we doing tonight?'],['them','Ratatouille too']], replies:['I’ll bring bread'] },
+  { id:'pol',      name:'Pol',      sub:'Mobile', convo:[['them','Did you see the link?']], replies:['Let me know?'] },
+  { id:'marie',    name:'Marie',    sub:'Mobile', convo:[['me','Did you get the keys?'],['them','Yes, I’ll leave them with the concierge']], replies:['Great, thanks!'] },
+  { id:'mathilde', name:'Mathilde', sub:'Work', convo:[], replies:['Haha yes'] },
+  { id:'paul',     name:'Paul Morin', sub:'Mobile', convo:[], replies:['See you'] },
+  { id:'louise',   name:'Louise',   sub:'Mobile', convo:[], replies:['Yes!'] },
+  { id:'hugo',     name:'Hugo',     sub:'Mobile', convo:[], replies:['Totally'] },
+  { id:'camille',  name:'Camille',  sub:'Mobile', convo:[], replies:['I’ll call you back'] },
+];
+const RECENTS = ['maman','albane','pol','marie','mathilde','paul','louise','hugo','camille'];
+
+const PLACES = [
+  { id:'aligre', name:'Marché d’Aligre', sub:'Place · 12 min', long:'Paris 12', eta:'12 min walk' },
+  { id:'beaum',  name:'16 bd Beaumarchais', sub:'Paris 11', long:'Paris 11', eta:'21 min by metro', recent:true },
+];
+
+/* Fausses adresses : une petite base de voies (parisiennes et un peu de banlieue).
+   Les suggestions d'adresse partent du type de voie tapé (rue, bd, av…), avec ou sans numéro. */
+const AI_ANSWERS = [
+  { re:/ratatouille/, a:"Pour 4 personnes : 2 courgettes, 1 aubergine, 2 poivrons, 4 tomates, 1 oignon, 2 gousses d'ail, thym et huile d'olive. Fais revenir chaque légume séparément, puis laisse mijoter le tout 40 minutes à feu doux. Elle est encore meilleure le lendemain." },
+  { re:/meteo|pluie|temps qu|parapluie/, a:"À Paris aujourd'hui : 17°, nuageux avec des éclaircies en fin d'après-midi. Risque de pluie faible (15 %) vers 18 h. Demain, 19° et soleil." },
+  { re:/resum/, a:"En bref : trois sujets dominent tes échanges du jour — le dîner chez Mom ce soir, le lien envoyé par Pol, et les clés que Marie a laissées chez le gardien." },
+  { re:/tradu/, a:"Voici la traduction : « I'll be there in about ten minutes! »" },
+  { re:/rappel|n'oublie|todo/, a:"C'est noté. Je te le rappelle ce soir à 18 h et je l'ajoute à « Ma todo list »." },
+  { re:/macron/, a:"Emmanuel Macron est président de la République depuis 2017. Tu veux les dernières actualités, ou je retrouve le message de Pol qui en parlait ?" },
+  { re:/^(bonjour|salut|hello|coucou)/, a:"Bonjour ! Je peux écrire à quelqu'un, régler un réveil, trouver un lieu ou répondre à une question. Qu'est-ce que je fais pour toi ?" },
+];
+const AI_ANSWERS_EN = [
+  { re:/ratatouille/, a:"For 4 people: 2 zucchini, 1 eggplant, 2 bell peppers, 4 tomatoes, 1 onion, 2 garlic cloves, thyme and olive oil. Brown each vegetable separately, then let everything simmer for 40 minutes on low heat. It's even better the next day." },
+  { re:/weather|rain|umbrella/, a:"In Paris today: 63°F, cloudy with sunny spells late in the afternoon. Low chance of rain (15%) around 6 pm. Tomorrow, 66°F and sunny." },
+  { re:/summar|recap/, a:"In short: three topics stand out in today's conversations — dinner at Mom's tonight, the link Pol sent, and the keys Marie left with the concierge." },
+  { re:/translat/, a:"Here's the translation: « J'arrive dans une dizaine de minutes ! »" },
+  { re:/remind|don t forget|dont forget|todo/, a:"Got it. I'll remind you tonight at 6 pm and add it to « My to-do list »." },
+  { re:/macron/, a:"Emmanuel Macron has been President of France since 2017. Do you want the latest news, or should I find Pol's message about it?" },
+  { re:/^(hello|hi|hey)\b/, a:"Hi! I can write to someone, set an alarm, find a place or answer a question. What can I do for you?" },
+];
+const AI_DEFAULT_EN = q => `Good question. For « ${q} », here are three ways to go: start with what you already have (messages and notes), add a targeted web search, then I'll give you a short summary. Shall I run the search?`;
+const AI_DEFAULT = q => `Bonne question. Pour « ${q} », je te propose trois pistes : commencer par ce que tu as déjà (messages et notes), compléter avec une recherche web ciblée, puis te faire une synthèse courte. Tu veux que je lance la recherche ?`;
+
+const STREETS = {
+  boulevard:['Beaumarchais|11','du Temple|3','Voltaire|11','Richard-Lenoir|11','de Belleville|20','Saint-Germain|6','Saint-Michel|5','Haussmann|9',
+             'de Sébastopol|2','de Magenta|10','de la Villette|19','du Montparnasse|14','Raspail|7','de Strasbourg|10','Diderot|12','de Ménilmontant|20','des Capucines|9','de Belleville|Montreuil'],
+  avenue:['de la République|11','Parmentier|11','Ledru-Rollin|12','des Champs-Élysées|8','de l’Opéra|2','Daumesnil|12','Jean-Jaurès|19','Simon-Bolivar|19',
+          'Gambetta|20','de Saint-Ouen|18','Trudaine|9','Victor-Hugo|16','de Clichy|17','d’Italie|13','de la Résistance|Montreuil'],
+  rue:['de Rivoli|4','Oberkampf|11','de Charonne|11','du Faubourg Saint-Antoine|11','de la Roquette|11','Saint-Maur|11','de Bretagne|3','Vieille-du-Temple|4',
+       'des Martyrs|9','de Ménilmontant|20','Mouffetard|5','de Belleville|19','du Temple|3','de Turenne|3','des Rosiers|4','Montorgueil|2','de la Folie-Méricourt|11','Amelot|11','de Paris|Montreuil'],
+  place:['de la Bastille|11','de la République|3','des Vosges|4','de la Nation|11','d’Italie|13'],
+  quai:['de Valmy|10','de Jemmapes|10','des Célestins|4','de la Tournelle|5'],
+  impasse:['Truillot|11','Questre|11'],
+  passage:['du Grand-Cerf|2','Brady|10'],
+  allée:['Verte|11'],
+};
+const STREET_TYPES = { rue:'rue', r:'rue', boulevard:'boulevard', boul:'boulevard', bd:'boulevard', bld:'boulevard', blvd:'boulevard',
+  avenue:'avenue', av:'avenue', ave:'avenue', place:'place', pl:'place', quai:'quai', impasse:'impasse', imp:'impasse', passage:'passage', allee:'allée', all:'allée',
+  street:'rue', st:'rue', ave:'avenue', square:'place', sq:'place' };
+const SHORT = { boulevard:'bd', avenue:'av.' };
+const STOP = /^(de|du|des|la|le|les|l|d)$/;
+const STREET_LIST = Object.entries(STREETS).flatMap(([t, l]) => l.map(x => { const [n, a] = x.split('|'); return { t, n, a }; }));
+
+const NOTES = [
+  { id:'coffre', title:'To-do Coffre', sub:'Note',
+    text:'To-do Coffre\n\n\nRecap\n\n- music boxes almost “done”\n- reach out to pros -> hermès, louis vuitton, fabernovel\n- tell them about ' },
+  { id:'todo',  title:'My to-do list', sub:'Note', text:'My to-do list\n\n- call the plumber\n- return the books\n- ' },
+  { id:'brief', title:'Review the brief', sub:'personal to-do', text:'Review the brief\n\n- reread the use-case section\n- send to the team\n- ' },
+];
+
+/* Journal : l'historique de tout ce qui passe par le clavier (messages, appels, notes, IA, mails) */
+const FILTERS = [
+  { id:'all', label:'All' }, { id:'upcoming', label:'Upcoming' }, { id:'unread', label:'Unread' }, { id:'call', label:'Calls' },
+  { id:'photo', label:'Photos' }, { id:'message', label:'Messages' }, { id:'mail', label:'Mail' }, { id:'note', label:'Notes' }, { id:'ai', label:'AI' },
+];
+/* photos de profil (picsum, comme les autres images) : des photos « de la vie », pas des portraits posés ; les autres contacts gardent leurs initiales */
+const AVATARS = { albane:1014, paul:1005, pol:855, maman:590, louise:342 };
+const avatarUrl = id => AVATARS[id] ? `https://picsum.photos/id/${AVATARS[id]}/120/120` : '';
+const initials = n => n.split(/[\s-]+/).filter(Boolean).slice(0,2).map(w => w[0].toUpperCase()).join('');
+const JICON = { message:'at', call:'phone', note:'note', ai:'ai', mail:'mail' };
+const SECTIONS = [
+  { id:'s0', title:'Today', hero:'../v2/img/aujourdhui.jpg', photos:['bz-cap','bz-a1','bz-a2','bz-a3','bz-a4','bz-a5'], items:[
+    { type:'message', contact:'albane', name:'Albane', preview:'Ratatouille too', t:'19:18', unread:true },
+    { type:'message', contact:'paul', name:'Paul Morin', preview:'Beaumarchais, see you later', t:'18:27', thumb:'bz-market' },
+    { type:'message', contact:'pol', name:'Pol', preview:'Did you see Macron’s speech?', t:'17:37' },
+    { type:'ai', name:'Gathering data', t:'16:02', preview:'Here’s an approach by content type…' },
+    { type:'call', contact:'maman', name:'Mom', preview:'Missed call', t:'12:04', unread:true },
+    { type:'note', note:'todo', name:'My to-do list', t:'10:15', preview:'call the plumber, return the books' },
+    { type:'mail', name:'Heretique invoice', preview:'Hermès IDO', unread:true, t:'09:30' },
+  ]},
+  { id:'s1', title:'Yesterday', hero:'../v2/img/hier.jpg', photos:['bz-face','bz-b1','bz-b2','bz-b3'], items:[
+    { type:'message', contact:'albane', name:'Albane', preview:'Are you bringing dessert?', t:'21:40' },
+    { type:'ai', name:'A phone without a browser', t:'18:05', preview:'recipes at the supermarket, opening hours…' },
+    { type:'call', contact:'marie', name:'Marie', preview:'Outgoing call · 6 min', t:'14:22' },
+    { type:'note', note:'coffre', name:'To-do Coffre', t:'11:10', preview:'music boxes almost “done”' },
+    { type:'mail', name:'Heretique invoice', preview:'Hermès IDO — reminder', t:'08:45' },
+  ]},
+  { id:'s2', title:'2 days ago', hero:'bz-street', photos:['bz-street','bz-c1','bz-c2'], items:[
+    { type:'message', contact:'louise', name:'Louise', preview:'See you Saturday?', t:'20:12' },
+    { type:'call', contact:'hugo', name:'Hugo', preview:'Incoming call · 14 min', t:'17:03' },
+    { type:'ai', name:'Comparing two plans', t:'13:30', preview:'The second one is better if…' },
+    { type:'mail', name:'SNCF Connect', preview:'Your e-ticket Paris → Lyon', t:'07:58' },
+  ]},
+  { id:'s3', title:'Last week', hero:'bz-sea', photos:['bz-sea','bz-d1','bz-d2','bz-d3','bz-d4','bz-d5'], items:[
+    { type:'message', contact:'camille', name:'Camille', preview:'The photos are so good', t:'Mon' },
+    { type:'note', note:'brief', name:'Review the brief', t:'Mon', preview:'reread the use-case section' },
+    { type:'call', contact:'mathilde', name:'Mathilde', preview:'Missed call', t:'Sun', unread:true },
+    { type:'mail', name:'Bank', preview:'Your November statement is available', t:'Sat' },
+  ]},
+];
+/* Actions à venir enregistrées par l'IA (en plus de celles créées pendant la démo) */
+const UPCOMING = [
+  { icon:'phone', name:'Call Mom back', preview:'Asked last night', when:'tonight 7pm', ai:true },
+];
+
+/* Applications courantes suggérées dès les premières lettres (pas de messageries : les messages passent par les contacts) */
+const APPS = [
+  { name:'Instagram', sub:'App', color:'#3a2f3a' }, { name:'Snapchat', sub:'App', color:'#3a3a2a' },
+  { name:'TikTok', sub:'App', color:'#262626' }, { name:'YouTube', sub:'App', color:'#3a2626' },
+  { name:'Spotify', sub:'App', color:'#24332a' }, { name:'Deezer', sub:'App', color:'#2c2a38' },
+  { name:'Netflix', sub:'App', color:'#331f1f' }, { name:'Uber', sub:'App', color:'#2a2a2a' },
+  { name:'Weather', sub:'54°F · Cloudy', color:'#26303a' }, { name:'Calendar', sub:'Rare project check-in 9:30', color:'#2e2e2e' },
+  { name:'Books', sub:'App', color:'#3a3226' }, { name:'Photos', sub:'App', color:'#2e2e2e' },
+  { name:'Camera', sub:'App', color:'#1f1f1f' }, { name:'Calculator', sub:'App', color:'#2a2a2a' },
+  { name:'Settings', sub:'App', color:'#2a2a2a' }, { name:'Bank', sub:'App', color:'#24302e' },
+  { name:'Doctolib', sub:'App', color:'#22303a' }, { name:'SNCF Connect', sub:'App', color:'#2a3330' },
+  { name:'Le Monde', sub:'App', color:'#2a2a2a' }, { name:'Vinted', sub:'App', color:'#22332f' },
+  { name:'Leboncoin', sub:'App', color:'#3a2e26' }, { name:'Strava', sub:'App', color:'#3a2c22' },
+];
+
+/* Menu ⋯ de l'accueil : d'autres points d'entrée, comme @ pour les contacts.
+   Plan, Navigateur et Applications sont prototypés ; les autres sont des idées affichées. */
+const MORE = [
+  { id:'map',      icon:'map',     label:'Map',                sub:'Places, addresses' },
+  { id:'web',      icon:'globe',   label:'Browser',            sub:'Search the web' },
+  { id:'apps',     icon:'app',     label:'Apps',               sub:'Open an app' },
+  { id:'files',    icon:'folder',  label:'Files',              sub:'Documents, attachments' },
+  { id:'dial',     icon:'dial',    label:'Dial a number',      sub:'Phone keypad' },
+  { id:'settings', icon:'sliders', label:'Quick settings',     sub:'Wi-Fi, flashlight, airplane mode' },
+  { id:'agenda',   icon:'cal',     label:'Calendar',           sub:'Create an event' },
+  { id:'photos',   icon:'photo',   label:'Photos',             sub:'Search your pictures' },
+  { id:'pay',      icon:'pay',     label:'Payment',            sub:'Send money to a contact' },
+  { id:'translate',icon:'translate',label:'Translate',          sub:'A word, a sentence' },
+];
+const MODES = {
+  map:  { icon:'map',   open:'Open Maps',            empty:'Recent places', title:'Addresses' },
+  web:  { icon:'globe', open:'Open the browser',     empty:'Recent searches', title:'In the browser' },
+  apps: { icon:'app',   open:'',                     empty:'Apps', title:'Apps' },
+};
+const WEB_RECENTS = ['French Revolution', 'Pontoise pool hours', 'ratatouille recipe', 'weekend weather'];
+
+/* Recherche façon Spotlight : historique du navigateur et suggestions de saisie (fausses) */
+const BROWSER_HISTORY = [
+  { t:'Emmanuel Macron — Wikipedia', d:'en.wikipedia.org' }, { t:'Le Monde in English', d:'lemonde.fr' },
+  { t:'Ratatouille, the real recipe', d:'bbcgoodfood.com' }, { t:'Swimming pool hours', d:'pontoise.fr' },
+  { t:'Cocolor — palettes', d:'cocolor.softonic.com' }, { t:'wheel-daemon', d:'fernand.github.io' },
+  { t:'French Revolution — Wikipedia', d:'en.wikipedia.org' }, { t:'Paris weather', d:'weather.com' },
+];
+const WEB_SUGG = {
+  macr: ['macron', 'macron news', 'macron speech', 'macron age'],
+  rev:  ['revolution', 'french revolution', 'industrial revolution'],
+  ins:  ['instagram', 'instagram login', 'insta stories'],
+};
+
+const SEARCHES = [ { label:'French Revolution', sub:'recent search' } ];
+
+/* Réveils existants (jours : 0 = lundi … 6 = dimanche) */
+const ALARMS = [
+  { h:7, m:30, days:[0,1,2,3,4], on:true },
+  { h:9, m:0,  days:[5,6],       on:false },
+];
+
+/* =====================================================================
+   ICÔNES (traits, 24×24)
+   ===================================================================== */
+const ICONS = {
+  chevdown:'<path d="M7 10l5 5 5-5"/>',
+  whatsapp:'<path d="M3.6 20.4l1.2-4.1a8.5 8.5 0 1 1 3.3 3.1z"/><path d="M9.2 8.3c-.3 2.9 3.3 6.6 6.4 6.4l.8-1.5-1.9-1-.9.8a5 5 0 0 1-2-2l.8-.9-1-1.9z"/>',
+  signal:'<circle cx="12" cy="12" r="9" stroke-dasharray="3 1.7"/><path d="M7.6 16.6l.7-2.5a4.6 4.6 0 1 1 1.6 1.7z"/>',
+  instagram:'<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".5" fill="currentColor"/>',
+  search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
+  at:'<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>',
+  note:'<path d="M20 13V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h8z"/><path d="M13 20v-6a1 1 0 0 1 1-1h6"/>',
+  more:'<circle cx="5.5" cy="12" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/><circle cx="18.5" cy="12" r="1.1" fill="currentColor"/>',
+  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  x:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  phone:'<path d="M20 16.2v2.6a1.8 1.8 0 0 1-2 1.8A16.6 16.6 0 0 1 3.4 6a1.8 1.8 0 0 1 1.8-2h2.6a1.8 1.8 0 0 1 1.8 1.5c.1.9.4 1.7.7 2.5a1.8 1.8 0 0 1-.4 1.9l-1.1 1.1a14 14 0 0 0 5.2 5.2l1.1-1.1a1.8 1.8 0 0 1 1.9-.4c.8.3 1.6.6 2.5.7a1.8 1.8 0 0 1 1.5 1.8z"/>',
+  video:'<rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="m15.5 10.5 5-3v9l-5-3"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  up:'<path d="M12 19V5M6 11l6-6 6 6"/>',
+  plane:'<path d="M21 3 10.5 13.5"/><path d="M21 3l-6.5 18-4-7.5L3 9.5z"/>',
+  pin:'<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+  pinbig:'<path d="M12 21.5s-7-6.3-7-11.5a7 7 0 0 1 14 0c0 5.2-7 11.5-7 11.5z"/><circle cx="12" cy="10" r="2.6"/>',
+  alarm:'<circle cx="12" cy="13" r="7"/><path d="M12 9.5V13l2.2 1.6M4 5.5 6.5 3M20 5.5 17.5 3"/>',
+  open:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M10 14l5-5M10.5 9H15v4.5"/>',
+  clip:'<rect x="6" y="5" width="12" height="16" rx="1.5"/><path d="M9 5V3.5h6V5M9 10h6M9 13.5h6M9 17h4"/>',
+  route:'<path d="M5 20v-6a4 4 0 0 1 4-4h10"/><path d="m15 6 4 4-4 4"/>',
+  share:'<path d="M12 15V3M8 7l4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/>',
+  checklist:'<circle cx="6" cy="7" r="2.5"/><path d="m4.9 7 .8.8 1.5-1.6"/><circle cx="6" cy="16.5" r="2.5"/><path d="M11 7h9M11 16.5h9"/>',
+  app:'<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M9 12h6M12 9v6"/>',
+  map:'<path d="M3.5 6.5 9 4l6 2.5 5.5-2.5v13.5L15 20l-6-2.5-5.5 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>',
+  globe:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5a13 13 0 0 1 3.4 8.5A13 13 0 0 1 12 20.5 13 13 0 0 1 8.6 12 13 13 0 0 1 12 3.5z"/>',
+  folder:'<path d="M3.5 7A1.5 1.5 0 0 1 5 5.5h4l2 2h8A1.5 1.5 0 0 1 20.5 9v8.5A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/>',
+  dial:'<circle cx="6.5" cy="5.5" r="1.2"/><circle cx="12" cy="5.5" r="1.2"/><circle cx="17.5" cy="5.5" r="1.2"/><circle cx="6.5" cy="11" r="1.2"/><circle cx="12" cy="11" r="1.2"/><circle cx="17.5" cy="11" r="1.2"/><circle cx="6.5" cy="16.5" r="1.2"/><circle cx="12" cy="16.5" r="1.2"/><circle cx="17.5" cy="16.5" r="1.2"/><circle cx="12" cy="21" r="1.2"/>',
+  sliders:'<path d="M5 7h9M18 7h1M5 17h1M10 17h9"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+  cal:'<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+  photo:'<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4.5 3.5 3 3-2.5 4.5 4"/>',
+  pay:'<rect x="3" y="6" width="18" height="12.5" rx="2"/><path d="M3 10h18M7 15h3"/>',
+  translate:'<path d="M4 6h9M8.5 4v2M6 6c.6 3 2.6 5.5 5.5 7M11 6c-.7 3.3-3 6-6.5 7.5"/><path d="m12.5 20 4-9 4 9M14 17h5"/>',
+  mail:'<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/>',
+  ai:'<path d="M12 3.5c.6 4.2 2.3 5.9 6.5 6.5-4.2.6-5.9 2.3-6.5 6.5-.6-4.2-2.3-5.9-6.5-6.5 4.2-.6 5.9-2.3 6.5-6.5z"/><path d="M18.5 15.5c.2 1.6.9 2.3 2.5 2.5-1.6.2-2.3.9-2.5 2.5-.2-1.6-.9-2.3-2.5-2.5 1.6-.2 2.3-.9 2.5-2.5z"/>',
+  bs:'<path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="m16 9.5-5 5M11 9.5l5 5"/>',
+  shift:'<path d="M12 4 4 12h4.5v7h7v-7H20z"/>',
+  shiftlock:'<path d="M12 3 4 11h4.5v5.5h7V11H20z"/><path d="M8.5 20h7"/>',
+  enter:'<path d="M20 5v7a2 2 0 0 1-2 2H5"/><path d="m9 10-4 4 4 4"/>',
+  flash:'<path d="M7.5 3h9v4l-2 3v11h-5V10l-2-3z"/><path d="M7.5 7h9"/><path d="M12 13v2.5"/>',
+  cam:'<path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h2.8l1.5-2h6.4l1.5 2h2.8A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.5"/>',
+};
+const icon = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]||''}</svg>`;
+
+/* Plan dessiné (carte d'aperçu et plan plein écran) */
+function mapSvg(kind, label){
+  const lab = String(label || '16 bd Beaumarchais').replace(/[<&>]/g,'');
+  const full = kind === 'full';
+  const vb = full ? '0 0 375 812' : '0 0 343 130';
+  const pin = full ? [207,300,1.6] : [92,58,1];
+  const g = full
+    ? `<rect x="40" y="140" width="125" height="85" rx="4" fill="#d7e6cf"/>
+       <rect x="230" y="560" width="160" height="100" rx="4" fill="#d7e6cf"/>
+       ${[[55,180,70,40],[270,180,40,70],[270,330,50,45],[55,340,50,45],[65,420,40,40],[50,520,70,45],[280,420,60,60],[200,180,50,35]].map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#e2e5e0"/>`).join('')}
+       <g stroke="#dcdcd8" stroke-width="22" fill="none"><path d="M-20 140H400M-20 310H400M-20 490H400M40 -10V830M250 -10V830M90 -10 400 520"/></g>
+       <g stroke="#fff" stroke-width="18" fill="none"><path d="M-20 140H400M-20 310H400M-20 490H400M40 -10V830M250 -10V830M90 -10 400 520"/></g>
+       <path d="M180 -10 L158 830" stroke="#f0e2b0" stroke-width="24"/><path d="M180 -10 L158 830" stroke="#fbeec3" stroke-width="18"/>`
+    : `<rect x="0" y="0" width="343" height="130" fill="#eef0ec"/>
+       <rect x="215" y="8" width="70" height="40" rx="4" fill="#d7e6cf"/><rect x="60" y="95" width="45" height="30" rx="4" fill="#d7e6cf"/>
+       ${[[8,10,22,16],[60,12,36,14],[128,10,26,16],[8,96,30,22],[130,100,24,18],[205,98,30,18],[250,60,40,20]].map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#dfe2dd"/>`).join('')}
+       <path d="M282 -5 C300 40 330 60 312 135" stroke="#bcdcef" stroke-width="16" fill="none"/>
+       <g stroke="#dcdcd8" stroke-width="12" fill="none"><path d="M-5 36H340M-5 86H300M45 -5V135M120 -5V135M190 -5V135M10 135 250 -5"/></g>
+       <g stroke="#fff" stroke-width="9" fill="none"><path d="M-5 36H340M-5 86H300M45 -5V135M120 -5V135M190 -5V135M10 135 250 -5"/></g>
+       <path d="M-5 64 C100 60 250 70 335 62" stroke="#f0e2b0" stroke-width="12" fill="none"/><path d="M-5 64 C100 60 250 70 335 62" stroke="#fbeec3" stroke-width="8" fill="none"/>
+       <text x="118" y="64" font-family="-apple-system,system-ui,sans-serif" font-size="13" font-weight="600" fill="#9a9a96" stroke="#fff" stroke-width="3" paint-order="stroke">${lab}</text>`;
+  const [px,py,s] = pin;
+  const p = `<g transform="translate(${px} ${py}) scale(${s})"><ellipse cx="0" cy="2" rx="9" ry="3" fill="rgba(0,0,0,.18)"/>
+    <path d="M0 0C-4-8-13-13-13-23a13 13 0 0 1 26 0C13-13 4-8 0 0z" fill="#e5574a"/><circle cx="0" cy="-23" r="5.5" fill="#fff"/></g>`;
+  return `<svg viewBox="${vb}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">${full?'<rect width="375" height="812" fill="#eef0ec"/>':''}${g}${p}</svg>`;
+}
+
+/* =====================================================================
+   APP
+   ===================================================================== */
+const { createApp, reactive, ref, computed, nextTick, watch, onMounted } = Vue;
+const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const DAYS2 = ['Mo','Tu','We','Th','Fr','Sa','Su'];
+const DAYS3 = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const DAYSFULL = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const VARS = { e:'eéèêë', a:'aàâä', u:'uùûü', i:'iîï', o:'oôö', c:'cç' };
+let uid = 1;
+
+/* « réveil 7h », « réveil 7h30 toute la semaine », « reveil à 6h45 »… */
+/* Commande de réveil, tapée ou dictée :
+   « réveil 7h », « réveil 7h30 toute la semaine », « réveille-moi à 7 heures et demie »,
+   « réveil sept heures mais uniquement demain », « réveil 6h45 lundi »… */
+const NUMW = { 'dix sept':17, 'dix huit':18, 'dix neuf':19, 'vingt et une':21, 'vingt et un':21, 'vingt deux':22, 'vingt trois':23,
+  une:1, un:1, deux:2, trois:3, quatre:4, cinq:5, six:6, sept:7, huit:8, neuf:9, dix:10, onze:11, douze:12, treize:13, quatorze:14, quinze:15, seize:16, vingt:20 };
+const MINW = { 'quarante cinq':45, trente:30, quinze:15, quarante:40, cinquante:50, vingt:20, dix:10, cinq:5 };
+const DAYW = ['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'];
+function parseAlarm(t){
+  if (LANG === 'en') return parseAlarmEn(t);
+  let n = norm(t).replace(/[-'’.,!?]/g,' ').replace(/\s+/g,' ');
+  const hw = Object.keys(NUMW).join('|'), mw = Object.keys(MINW).join('|');
+  n = n.replace(new RegExp('\\b(' + hw + ') heures?\\b', 'g'), (m,w) => NUMW[w] + 'h')
+       .replace(/\b(\d{1,2}) ?heures?\b/g, '$1h')
+       .replace(new RegExp('(\\d)h (' + mw + ')\\b', 'g'), (m,d,w) => d + 'h' + MINW[w])
+       .replace(/\bmidi\b/g, '12h').replace(/\bminuit\b/g, '0h');
+  const m = n.match(/\breveil\w*\b(.*)$/);
+  if (!m) return null;
+  const rest = m[1];
+  const tm = rest.match(/(\d{1,2}) ?(?:h|:) ?(\d{1,2})?/);
+  if (!tm) return null;
+  let h = +tm[1], mi = +(tm[2] || 0);
+  const after = rest.slice(tm.index + tm[0].length);
+  if (/^ ?et demie/.test(after)) mi = 30; else if (/^ ?et quart/.test(after)) mi = 15; else if (/^ ?moins le quart/.test(after)){ h = (h + 23) % 24; mi = 45; }
+  if (/du soir|de l apres midi/.test(rest) && h < 12) h += 12;
+  if (h > 23 || mi > 59) return null;
+  let days = [tomorrowIdx()];
+  if (/semaine|lundi au vendredi/.test(rest)) days = [0,1,2,3,4];
+  else if (/tous les jours|chaque jour/.test(rest)) days = [0,1,2,3,4,5,6];
+  else if (/week end|weekend/.test(rest)) days = [5,6];
+  else { const d = DAYW.map((w,i) => new RegExp('\\b' + w + 's?\\b').test(rest) ? i : -1).filter(i => i >= 0); if (d.length) days = d; }
+  const once = /uniquement|seulement|juste demain|une seule fois|1 seule fois|pour demain/.test(rest);
+  return { h, m:mi, days, on:true, once };
+}
+/* anglais : « alarm 7am », « alarm 7:30 every weekday », « wake me up at half past seven », « alarm seven but only tomorrow »… */
+const NUMW_EN = { one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10, eleven:11, twelve:12 };
+const MINW_EN = { 'forty five':45, 'o clock':0, fifteen:15, thirty:30, forty:40, fifty:50, twenty:20, ten:10, five:5 };
+const DAYW_EN = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
+function parseAlarmEn(t){
+  let n = norm(t).replace(/[-'’.,!?]/g,' ').replace(/\s+/g,' ');
+  const hw = Object.keys(NUMW_EN).join('|'), mw = Object.keys(MINW_EN).join('|');
+  const num = w => NUMW_EN[w] !== undefined ? NUMW_EN[w] : +w;
+  n = n.replace(new RegExp('\\bhalf past (\\d{1,2}|' + hw + ')\\b', 'g'), (m,w) => num(w) + ':30')
+       .replace(new RegExp('\\bquarter past (\\d{1,2}|' + hw + ')\\b', 'g'), (m,w) => num(w) + ':15')
+       .replace(new RegExp('\\bquarter to (\\d{1,2}|' + hw + ')\\b', 'g'), (m,w) => ((num(w) + 23) % 24) + ':45')
+       .replace(new RegExp('\\b(' + hw + ')\\b', 'g'), (m,w) => NUMW_EN[w])
+       .replace(new RegExp('(\\d) (' + mw + ')\\b', 'g'), (m,d,w) => d + ':' + String(MINW_EN[w]).padStart(2,'0'))
+       .replace(/\bnoon\b/g, '12:00').replace(/\bmidnight\b/g, '0:00');
+  const m = n.match(/\b(?:alarm|wake me(?: up)?|wake up)\b(.*)$/);
+  if (!m) return null;
+  const rest = m[1];
+  const tm = rest.match(/(\d{1,2})(?: ?: ?(\d{2}))? ?(am|pm|a m|p m)?\b/);
+  if (!tm) return null;
+  let h = +tm[1], mi = +(tm[2] || 0);
+  const ap = tm[3] || '';
+  if (ap.startsWith('p') && h < 12) h += 12; else if (ap.startsWith('a') && h === 12) h = 0;
+  else if (!ap && /in the evening|tonight|at night|in the afternoon/.test(rest) && h < 12) h += 12;
+  if (h > 23 || mi > 59) return null;
+  let days = [tomorrowIdx()];
+  if (/week|monday to friday|monday through friday/.test(rest) && !/weekend/.test(rest)) days = [0,1,2,3,4];
+  else if (/every day|daily/.test(rest)) days = [0,1,2,3,4,5,6];
+  else if (/weekend/.test(rest)) days = [5,6];
+  else { const d = DAYW_EN.map((w,i) => new RegExp('\\b' + w + 's?\\b').test(rest) ? i : -1).filter(i => i >= 0); if (d.length) days = d; }
+  const once = /only|just tomorrow|one time|\bonce\b|for tomorrow/.test(rest);
+  return { h, m:mi, days, on:true, once };
+}
+/* « 31 av », « 31 av. de la Rép », « rue ober », « 43 temple »… → adresses de la base */
+function placeFromStreet(num, st){
+  const arr = /^\d+$/.test(st.a) ? 'Paris ' + st.a : st.a;
+  const h = [...(num + st.n)].reduce((x,c) => x + c.charCodeAt(0), 0);
+  const name = (num ? num + ' ' : '') + (SHORT[st.t] || st.t) + ' ' + st.n;
+  return { id:'a-' + name, name, sub:arr, long: /^\d+$/.test(st.a) ? 'Paris ' + st.a + (LANG === 'en' ? '' : st.a === '1' ? 'er' : 'ème') : st.a,
+           eta:(8 + h % 30) + ' min by ' + (h % 3 ? 'metro' : 'bus') };
+}
+function addressSuggestions(raw){
+  const t = norm(raw).replace(/[.,]/g,' ').replace(/[’']/g,' ').replace(/\s+/g,' ').trim();
+  const m = t.match(/^(\d{1,4}(?:\s?(?:bis|ter))?)?\s*(.*)$/);
+  const num = m[1] || '', rest = m[2];
+  if (!rest){
+    // un numéro seul : seulement les adresses qu'on tape souvent
+    return num ? PLACES.filter(p => p.recent && norm(p.name).startsWith(num)) : [];
+  }
+  const toks = rest.split(' ');
+  const type = STREET_TYPES[toks[0]];
+  const q = (type ? toks.slice(1) : toks).filter(w => !STOP.test(w)).join(' ');
+  if (!type && !num) return [];                       // sans numéro, il faut un type de voie
+  if (!type && q.length < 2) return [];
+  const out = [];
+  for (const st of STREET_LIST){
+    if (type && st.t !== type) continue;
+    const words = norm(st.n).replace(/[’'-]/g,' ').split(' ').filter(w => w && !STOP.test(w)).join(' ');
+    const typeHit = !type && !!q && norm(st.t).startsWith(q.split(' ')[0]) && words.startsWith(q.split(' ').slice(1).join(' '));
+    if (!q || words.startsWith(q) || words.split(' ').some((w,i,a) => a.slice(i).join(' ').startsWith(q)) || typeHit) out.push(placeFromStreet(num, st));
+  }
+  return out;
+}
+function tomorrowDate(){ const d = new Date(); d.setDate(d.getDate()+1); return d; }
+function tomorrowIdx(){ return (tomorrowDate().getDay() + 6) % 7; }
+
+createApp({ setup(){
+  /* ---- mise à l'échelle (bureau) et hauteur iOS ---- */
+  const isMobile = () => window.innerWidth <= 500;
+  const isStandalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  const scale = ref(1);
+  const fit = () => {
+    scale.value = isMobile() ? 1 : Math.min(1, (window.innerHeight - 48) / 812);
+    const root = document.documentElement.style;
+    if (isMobile() && isStandalone()) root.setProperty('--app-h', Math.max(window.innerHeight, window.screen.height || 0) + 'px');
+    else root.removeProperty('--app-h');
+  };
+
+  /* ---- options (Figma : « texte libre » / « UX adaptive ») ---- */
+  const q = new URLSearchParams(location.search);
+  const opt = reactive({ contact: q.get('contact') === 'libre' ? 'libre' : 'adaptive' });
+  const adaptive = computed(() => opt.contact === 'adaptive');
+  const chanOpen = ref(false), aggregated = ref(false), chanSel = reactive({});
+  const chans = computed(() => chip.value && chip.value.c ? channelsOf(chip.value.c).list : []);
+  const curChan = computed(() => { if (!chip.value || !chip.value.c) return {}; const c = chip.value.c, d = channelsOf(c); return d.list.find(x => x.id === (chanSel[c.id] || d.def)) || d.list[0]; });
+  function pickChan(ch){ chanSel[chip.value.c.id] = ch.id; chanOpen.value = false; }
+
+  /* ---- état ---- */
+  const view = ref('main');            // main | plan | alarms | note
+  const text = ref('');
+  const chip = ref(null);              // {kind:'at'} | {kind:'contact', c} | {kind:'place', p}
+  const tchat = ref([]);               // échange avec l'outil Réveils ou avec l'IA
+  const tmode = ref('tool');           // 'tool' (réveils) | 'ai' (discussion)
+  const alarms = reactive(ALARMS.map(a => ({ id:uid++, ...a })));
+  const notes = reactive(NOTES.map(n => ({ ...n })));
+  const threads = reactive({});
+  CONTACTS.forEach(c => threads[c.id] = c.convo.map(([from,t]) => ({ id:uid++, from, text:t, status: from==='me' ? 'Read' : '' })));
+  const thread = computed(() => chip.value && chip.value.kind === 'contact' ? threads[chip.value.c.id] : []);
+  const idle = computed(() => !text.value && !chip.value);
+
+  const suggKey = computed(() => (chip.value ? chip.value.kind : 'free') + ':' + (suggestions.value[0] ? suggestions.value[0].type : ''));
+  /* ---- commandes ---- */
+  const cmd = computed(() => !chip.value ? parseAlarm(text.value) : null);
+  const preview = computed(() => cmd.value && (dict.on || cmd.value.once || /semaine|tous les jours|chaque jour|week|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|every day|daily|monday|tuesday|wednesday|thursday|friday|saturday|sunday/.test(norm(text.value))) ? cmd.value : null);
+  const noteLike = computed(() => !chip.value && !cmd.value && (text.value.includes('\n') || text.value.length > 48));
+
+  /* ---- suggestions ---- */
+  const suggShown = ref(false);
+  let suggTimer = null;
+  const firstWord = s => norm(s).trim().split(/\s+/)[0] || '';
+  const suggestions = computed(() => {
+    if (view.value !== 'main' || tchat.value.length) return [];
+    if (chip.value && chip.value.kind === 'at'){
+      const qq = norm(text.value);
+      const list = qq ? CONTACTS.filter(c => norm(c.name).split(/\s+/).some(w => w.startsWith(qq))) : RECENTS.map(id => CONTACTS.find(c => c.id === id));
+      return list.slice(0,8).map(c => ({ type:'contact', icon:'at', label:c.name, sub:c.sub, c }));
+    }
+    if (chip.value && MODES[chip.value.kind]){
+      const k = chip.value.kind, qq = norm(text.value).trim();
+      if (k === 'map'){
+        if (!qq) return PLACES.map(p => ({ type:'place', icon:'pin', label:p.name, sub:p.sub, p }));
+        const named = PLACES.filter(p => norm(p.name).includes(qq));
+        const addr = addressSuggestions(/^\d/.test(qq) || STREET_TYPES[qq.split(' ')[0]] ? text.value : '1 ' + text.value).map(p => ({ ...p, name:p.name.replace(/^1 /,''), id:p.id.replace(/^a-1 /,'a-') }));
+        return [...named, ...addr].slice(0,8).map(p => ({ type:'place', icon:'pin', label:p.name, sub:p.sub, p }));
+      }
+      if (k === 'web'){
+        if (!qq) return WEB_RECENTS.map(r => ({ type:'web', icon:'search', label:r, sub:'' }));
+        const t0 = text.value.trim();
+        return [t0, t0 + ' meaning', t0 + ' wikipedia', t0 + ' news'].map(r => ({ type:'web', icon:'globe', label:r, sub:'' }));
+      }
+      if (k === 'apps'){
+        const list = qq ? APPS.filter(a => norm(a.name).split(/\s+/).some(w => w.startsWith(qq))) : APPS;
+        return list.map(a => ({ type:'app', icon:'app', label:a.name, sub:a.sub, a }));
+      }
+    }
+    if (chip.value || noteLike.value) return [];
+    const t = norm(text.value).trim();
+    if (t.length < 2) return [];
+    const addr = addressSuggestions(text.value);
+    if (addr.length || /^\d/.test(t)) return addr.slice(0,8).map(p => ({ type:'place', icon:'pin', label:p.name, sub:p.sub, p }));
+    const key = firstWord(text.value).slice(0,3);
+    const hit = label => norm(label).split(/\s+/).some(w => w.startsWith(key));
+    const out = [], more = [];
+    const tq = norm(text.value).trim();
+    const apps = APPS.filter(a => norm(a.name).startsWith(tq) || norm(a.name).split(/\s+/).some(w => w.startsWith(tq) && tq.length >= 3));
+    if (apps[0]) out.push({ type:'app', icon:'app', label:apps[0].name, sub:apps[0].sub, a:apps[0] });
+    apps.slice(1).forEach(a => more.push({ type:'app', icon:'app', label:a.name, sub:a.sub, a }));
+    const cs = CONTACTS.filter(c => hit(c.name));
+    if (cs[0]) out.push({ type:'contact', icon:'at', label:cs[0].name, sub:'Contact', c:cs[0] });
+    cs.slice(1).forEach(c => more.push({ type:'contact', icon:'at', label:c.name, sub:'Contact', c }));
+    const p = PLACES.find(p => hit(p.name)); if (p) out.push({ type:'place', icon:'pin', label:p.name, sub:p.sub, p });
+    if (hit('Alarms')) out.push({ type:'alarms', icon:'alarm', label:'Alarms', sub: alarms.filter(a=>a.on).length + ' active' });
+    const ns = notes.filter(n => hit(n.title));
+    if (ns[0]) out.push({ type:'note', icon:'note', label:ns[0].title, sub:ns[0].sub, n:ns[0] });
+    ns.slice(1).forEach(n => more.push({ type:'note', icon:'note', label:n.title, sub:n.sub, n }));
+    const s = SEARCHES.find(s => hit(s.label)); if (s) out.push({ type:'search', icon:'search', label:s.label, sub:s.sub });
+    // les 3 premières sont variées (une par type), la suite se découvre en faisant défiler
+    return [...out.slice(0,3), ...out.slice(3), ...more].slice(0,8);
+  });
+  const suggTitle = computed(() => {
+    if (chip.value && chip.value.kind === 'at') return text.value ? 'Contacts' : 'Recent contacts';
+    if (chip.value && MODES[chip.value.kind]) return text.value ? MODES[chip.value.kind].title : MODES[chip.value.kind].empty;
+    if (suggestions.value[0] && suggestions.value.every(x => x.type === 'place') && !/^[a-z]{2,3}$/i.test(text.value.trim())) return '';
+    return cmd.value ? '' : 'Suggestions';
+  });
+  // les suggestions arrivent un temps après la frappe (état « Saisie » puis « reconnu » dans Figma)
+  watch(() => suggestions.value.map(s => s.label).join('|'), (v, old) => {
+    clearTimeout(suggTimer);
+    if (!v){ suggShown.value = false; return; }
+    if (chip.value && (chip.value.kind === 'at' || MODES[chip.value.kind])){ suggShown.value = true; return; }
+    if (!suggShown.value) suggTimer = setTimeout(() => suggShown.value = true, 450);
+  });
+
+  /* ---- adresse ---- */
+  const place = computed(() => (chip.value && chip.value.kind === 'place' ? chip.value.p : null) || PLACES[1]);
+  const placeActions = computed(() => {
+    const t = norm(text.value);
+    if (/\bbus\b/.test(t)) return [ { label:'Nearby buses', run:() => toast('Buses near ' + place.value.name + ': 20, 65, 96') },
+                                    { label:'Bus directions', icon:'route', run:() => openPlan() } ];
+    if (/metro/.test(t)) return [ { label:'Nearby metro', run:() => toast('Chemin Vert · line 8') },
+                                 { label:'Metro directions', icon:'route', run:() => route() } ];
+    return [ { label:'Directions', icon:'route', run:() => route() }, { label:'Show in…', run:() => showIn() } ];
+  });
+  const ctx = ref(false);
+  const openPlan = () => { ctx.value = false; view.value = 'plan'; };
+  const route = () => { if (view.value === 'plan') toast('Directions (not designed)'); else openPlan(); };
+  const showIn = () => { if (view.value === 'plan') toast('Ouvrir dans Google Maps…'); else ctx.value = true; };
+
+  /* ---- veille et verrouillage (repris de la v1) ---- */
+  const asleep = ref(true);
+  const faceOk = ref(true);
+  const lockState = ref('closed');            // closed | opening | open | fading | hidden | fail
+  const unlocked = computed(() => ['open','fading','hidden'].includes(lockState.value));
+  const shaking = ref(false), lockHint = ref('');
+  let lockTimers = [];
+  const lt = (fn,ms) => lockTimers.push(setTimeout(fn,ms));
+  const clearLock = () => { lockTimers.forEach(clearTimeout); lockTimers = []; };
+  function runFaceId(){
+    clearLock(); lockState.value = 'closed';
+    lt(() => {
+      if (!faceOk.value){ lockState.value = 'fail'; shake('Face ID not recognized · tap the lock'); return; }
+      lockState.value = 'opening';
+      lt(() => lockState.value = 'open', 500);
+      lt(() => lockState.value = 'fading', 1000);
+      lt(() => lockState.value = 'hidden', 1500);
+    }, 2000);
+  }
+  function onLockTap(){ if (lockState.value === 'fail'){ lockHint.value = ''; runFaceId(); } }
+  let hintT;
+  function shake(msg){
+    shaking.value = false;
+    requestAnimationFrame(() => { shaking.value = true; setTimeout(() => shaking.value = false, 460); });
+    if (msg){ lockHint.value = msg; clearTimeout(hintT); hintT = setTimeout(() => lockHint.value = '', 1800); }
+  }
+  // on peut taper pendant le déverrouillage, mais pas ouvrir un contact, une note ou un outil
+  function requireUnlock(){
+    if (unlocked.value) return true;
+    shake(lockState.value === 'fail' ? 'Face ID not recognized · tap the lock' : 'Unlocking…');
+    return false;
+  }
+  function wake(){ if (!asleep.value) return; reset(); asleep.value = false; runFaceId(); }
+  function sleep(){ demoT.forEach(clearTimeout); journalOpen.value = false; reset(); clearLock(); asleep.value = true; lockState.value = 'closed'; lockHint.value = ''; }
+  // écran de démarrage : toucher le vide (hors clavier et boutons) remet en veille
+  function onPhoneTap(e){
+    if (appOpen.value || journalOpen.value || asleep.value || view.value !== 'main' || !idle.value || tchat.value.length || ringing.value) return;
+    if (e.target.closest('.kb,.bar,.hdr,.sugg,button,.lockw,.toast,.journal')) return;
+    if (moreOpen.value){ moreOpen.value = false; return; }
+    sleep();
+  }
+
+  /* ---- journal (repris de la v1) ---- */
+  const journalOpen = ref(false), jDragging = ref(false), jDrag = ref(0), filter = ref('all');
+  const jEl = ref(null);
+  const termStyle = computed(() => ({ transform:`translateY(calc(${journalOpen.value ? '-100%' : '0%'} + ${jDrag.value}px))` }));
+  const journalStyle = computed(() => ({ transform:`translateY(calc(${journalOpen.value ? '0%' : '100%'} + ${jDrag.value}px))` }));
+  const sections = reactive(SECTIONS.map(x => ({ ...x, items: x.items.map(it => ({ id:uid++, ...it })) })));
+  const jSearch = ref(false), jQuery = ref('');
+  const jMatch = it => { const q = norm(jQuery.value).trim(); return !q || norm(it.name + ' ' + it.preview).includes(q); };
+  const filteredSections = computed(() => filter.value === 'upcoming' ? [] : sections.map(x => {
+    const f = filter.value, q = jQuery.value.trim();
+    let items = f === 'all' ? x.items : f === 'unread' ? x.items.filter(i => i.unread) : f === 'photo' ? [] : x.items.filter(i => i.type === f);
+    items = items.filter(jMatch);
+    return { ...x, items, showHero: f === 'all' && !q && !!x.hero, showGrid: f === 'photo' && !q && !!(x.photos && x.photos.length) };
+  }).filter(x => x.items.length || x.showHero || x.showGrid));
+  // actions à venir : celles que l'IA a enregistrées pendant la démo (« demain uniquement ») + exemples
+  const upcoming = computed(() => [
+    ...alarms.filter(a => a.on && a.once).map(a => ({ id:'al'+a.id, icon:'alarm', name:'Turn off the ' + fmt(a) + ' alarm', preview:'Once the alarm is stopped', when:'tomorrow ' + fmt(a), ai:true, alarm:a })),
+    ...UPCOMING.map((u,i) => ({ id:'u'+i, ...u })),
+  ]);
+  const upcomingShown = computed(() => upcoming.value.filter(jMatch));
+  function startJSearch(c){ jSearch.value = true; jQuery.value = c || ''; shift.value = c ? 'off' : 'on'; if (jEl.value) jEl.value.scrollTo({ top:0 }); }
+  function stopJSearch(){ jSearch.value = false; jQuery.value = ''; }
+  function setFilter(id){ filter.value = id; if (jEl.value) jEl.value.scrollTo({ top:0, behavior:'smooth' }); }
+  function openJournal(){ if (!requireUnlock()) return; ctx.value = false; if (jEl.value) jEl.value.scrollTop = 0; journalOpen.value = true; }
+  function closeJournal(){ journalOpen.value = false; stopJSearch(); }
+  // pastille jaune sur un filtre quand il y a du nouveau de ce type (pas de nombre) ; pas sur Tout ni Non lu, qui les regroupent déjà
+  const DOT_FILTERS = ['call','message','mail'];
+  const filterDot = id => DOT_FILTERS.includes(id) && sections.some(x => x.items.some(i => i.type === id && i.unread));
+  function openItem(it){
+    it.unread = false;
+    if (it.type === 'message'){ const c = CONTACTS.find(c => c.id === it.contact); closeJournal(); setTimeout(() => { reset(); chip.value = { kind:'contact', c }; enterContact(); }, 300); }
+    else if (it.type === 'note'){ const n = notes.find(n => n.id === it.note); closeJournal(); setTimeout(() => openNote(n || null), 300); }
+    else if (it.type === 'call') toast('Rappeler ' + it.name + ' ?');
+    else if (it.type === 'ai') toast('Reopens the conversation “' + it.name + '”');
+    else toast('Opens the email “' + it.preview + '”');
+  }
+  function openUpcoming(u){ if (u.alarm){ closeJournal(); setTimeout(() => openAlarms(u.alarm), 300); } else toast(u.name + ' · ' + u.when); }
+
+  /* gestes : glisser vers le haut sur l'écran principal ouvre le journal ; tirer vers le bas en haut du journal le referme */
+  const sw = { on:false, x0:0, y0:0, t0:0, mode:null, jOn:false };
+  let suppress = false;
+  const suppressClick = () => { suppress = true; setTimeout(() => suppress = false, 80); };
+  function clickGuard(e){ if (suppress){ e.stopPropagation(); e.preventDefault(); } }
+  const phoneH = () => (document.querySelector('.phone') || {}).offsetHeight || 812;
+  function canSwipe(target){
+    if (journalOpen.value || asleep.value || ringing.value || view.value !== 'main') return false;
+    return !target.closest('.flow,.tchat,.sugg-c,.ctx,.mapcard');
+  }
+  function termDown(e){
+    if (e.button > 0 || !canSwipe(e.target)) return;
+    Object.assign(sw, { on:true, x0:e.clientX, y0:e.clientY, t0:performance.now(), mode:'idle' });
+  }
+  function swMove(e){
+    if (sw.jOn && e.pointerType === 'mouse'){ jMove(e.clientY, e); return true; }
+    if (!sw.on) return false;
+    const dy = (e.clientY - sw.y0) / scale.value, dx = (e.clientX - sw.x0) / scale.value;
+    if (sw.mode === 'idle' && dy < -14 && Math.abs(dy) > Math.abs(dx)){
+      sw.mode = 'swipe'; jDragging.value = true;
+      clearTimeout(g.lp); clearTimeout(g.rep); downKey.value = null; g.key = null; g.mode = null; accent.key = null;
+    }
+    if (sw.mode === 'swipe'){ const d = Math.max(-phoneH(), Math.min(0, dy)); jDrag.value = unlocked.value ? d : d * 0.2; return true; }
+    return false;
+  }
+  function swUp(e){
+    if (sw.jOn && e.pointerType === 'mouse'){ jUp(); return true; }
+    if (!sw.on) return false;
+    sw.on = false;
+    if (sw.mode !== 'swipe') return false;
+    suppressClick();
+    const v = jDrag.value / (performance.now() - sw.t0);
+    const go = jDrag.value < -110 || v < -0.6 || (!unlocked.value && jDrag.value < -20);
+    jDragging.value = false; jDrag.value = 0;
+    if (go) openJournal();
+    return true;
+  }
+  function jDown(y){ if (!journalOpen.value || jEl.value.scrollTop > 0) return; Object.assign(sw, { jOn:true, jy0:y, jt0:performance.now(), jMode:'idle' }); }
+  function jMove(y, e){
+    const dy = (y - sw.jy0) / scale.value;
+    if (sw.jMode === 'idle'){
+      if (dy > 10 && jEl.value.scrollTop <= 0){ sw.jMode = 'drag'; jDragging.value = true; }
+      else if (dy < -10){ sw.jOn = false; return; }
+    }
+    if (sw.jMode === 'drag'){ if (e && e.cancelable) e.preventDefault(); jDrag.value = Math.max(0, Math.min(phoneH(), dy)); }
+  }
+  function jUp(){
+    if (sw.jMode === 'drag'){
+      suppressClick();
+      const v = jDrag.value / (performance.now() - sw.jt0);
+      const go = jDrag.value > 110 || v > 0.6;
+      jDragging.value = false; jDrag.value = 0;
+      if (go) closeJournal();
+    }
+    sw.jOn = false; sw.jMode = null;
+  }
+  function jPointerDown(e){ if (e.pointerType === 'mouse' && e.button === 0) jDown(e.clientY); }
+  const tw = { t:0, acc:0, ok:false }, jw = { t:0, acc:0, ok:false };
+  function onTermWheel(e){
+    const t = performance.now();
+    if (t - tw.t > 250){ tw.acc = 0; tw.ok = canSwipe(e.target); }
+    tw.t = t; if (!tw.ok) return;
+    tw.acc += e.deltaY; if (tw.acc > 70){ tw.ok = false; openJournal(); }
+  }
+  function onJWheel(e){
+    const t = performance.now();
+    if (t - jw.t > 250){ jw.acc = 0; jw.ok = jEl.value.scrollTop <= 0; }
+    jw.t = t; if (!jw.ok) return;
+    jw.acc += e.deltaY; if (jw.acc < -70){ jw.ok = false; closeJournal(); }
+  }
+  const photo = (seed,w,h) => seed.includes('/') ? seed : `https://picsum.photos/seed/${seed}/${w}/${h}`;   // un chemin (img/…) = photo du projet
+
+  /* ---- dictée : reconnaissance vocale du navigateur (Chrome, Safari) ----
+     Le texte s'écrit pendant qu'on parle ; une commande (réveil) s'affiche en aperçu dès qu'elle est comprise,
+     et part toute seule à la fin de la phrase. Un message à un contact, lui, n'est jamais envoyé sans toucher Envoyer. */
+  const dict = reactive({ on:false, sim:false });
+  let dBase = '', silenceT = null, simT = [];
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function dTarget(){
+    if (journalOpen.value) return { get:() => jQuery.value, set:v => { if (!jSearch.value) startJSearch(); jQuery.value = v; }, kind:'jsearch' };
+    if (view.value === 'note') return { get:() => noteText.value, set:v => noteText.value = v, kind:'note' };
+    return { get:() => text.value, set:v => { text.value = v; }, kind: tchat.value.length ? 'tool' : chip.value ? chip.value.kind : 'free' };
+  }
+  let tgt = null;
+  const joinText = (base, said) => { said = said.trim(); if (!said) return base; if (!base) return said.charAt(0).toUpperCase() + said.slice(1); return base + (/[\s\n]$/.test(base) ? '' : ' ') + said; };
+  function dShow(said){ tgt.set(joinText(dBase, said)); clearTimeout(silenceT); silenceT = setTimeout(stopDictation, 1600); }
+  function toggleDictation(){ dict.on ? stopDictation() : startDictation(); }
+
+  /* journal de la dictée (diagnostic, surtout pour l'iPhone) : appui long sur un micro pour l'afficher ou le cacher */
+  const dlog = reactive({ show: localStorage.getItem('bz-dlog') === '1', lines: [] });
+  let t0 = 0, sessions = 0;
+  function dl(m){ dlog.lines.push((performance.now() - t0) / 1000 < 0 ? m : ((performance.now() - t0) / 1000).toFixed(1) + ' s · ' + m); if (dlog.lines.length > 16) dlog.lines.shift(); }
+  function toggleDlog(){ dlog.show = !dlog.show; localStorage.setItem('bz-dlog', dlog.show ? '1' : '0'); toast(dlog.show ? 'Dictation log shown' : 'Dictation log hidden'); }
+  let lp = null, lpFired = false;
+  document.addEventListener('pointerdown', e => { if (!e.target.closest || !e.target.closest('.mic')) return; lpFired = false; clearTimeout(lp); lp = setTimeout(() => { lpFired = true; toggleDlog(); }, 800); }, true);
+  ['pointerup','pointercancel','pointerleave'].forEach(t => document.addEventListener(t, () => clearTimeout(lp), true));
+  document.addEventListener('click', e => { if (lpFired && e.target.closest && e.target.closest('.mic')){ e.stopPropagation(); e.preventDefault(); lpFired = false; } }, true);
+
+  /* Safari sur iPhone relance mal la reconnaissance : une seule écoute pour toute la page, réutilisée ;
+     on attend la vraie fin de la précédente avant d'en relancer une ; sur iPhone, écoute phrase par phrase (pas « continu ») ;
+     si rien ne revient en 6 s, on coupe, on le dit, et la fois suivante on repart d'une écoute neuve. */
+  let rec = null, recLive = false, pending = false, fresh = false, gotResult = false, watchT = null, pendT = null;
+  function makeRec(){
+    const r = new SR(); r.lang = LANG === 'en' ? 'en-US' : 'fr-FR'; r.interimResults = true; r.continuous = !IOS;
+    r.onstart = () => dl('listening started');
+    r.onaudiostart = () => dl('mic open');
+    r.onsoundstart = () => dl('sound detected');
+    r.onspeechstart = () => dl('speech detected');
+    r.onresult = e => {
+      if (!dict.on || dict.sim) return;
+      if (!gotResult){ gotResult = true; clearTimeout(watchT); dl('first text received'); }
+      let said = ''; for (let i = 0; i < e.results.length; i++) said += e.results[i][0].transcript; dShow(said);
+    };
+    r.onerror = e => {
+      dl('error: ' + e.error);
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('Microphone blocked by the browser');
+      else if (e.error === 'no-speech') toast('I didn’t hear anything');
+      else if (e.error !== 'aborted') toast('Dictation: ' + e.error);
+    };
+    r.onend = () => {
+      dl('listening ended'); recLive = false; clearTimeout(watchT);
+      if (pending){ pending = false; clearTimeout(pendT); begin(); return; }   // c'était la fin de la précédente : on lance la nouvelle
+      finishDictation();
+    };
+    return r;
+  }
+  function startDictation(){
+    if (!requireUnlock()) return;
+    if (!SR){ toast('Dictation not available here: open the page in Chrome or Safari'); return; }
+    tgt = dTarget(); dBase = tgt.get(); dict.on = true; suggShown.value = false;
+    t0 = performance.now(); dlog.lines = []; sessions++;
+    dl('session ' + sessions + (IOS ? ' · iPhone, sentence by sentence' : ' · continuous'));
+    if (recLive){
+      dl('previous one not finished: waiting for it'); pending = true;
+      try { rec.abort(); } catch(e){}
+      pendT = setTimeout(() => { if (pending){ dl('no end received: fresh session'); pending = false; recLive = false; fresh = true; begin(); } }, 1500);
+      return;
+    }
+    begin();
+  }
+  function begin(){
+    if (!dict.on) return;
+    if (!rec || fresh){ dl(fresh ? 'fresh session (fallback)' : 'session created'); rec = makeRec(); fresh = false; }
+    else dl('session reused');
+    gotResult = false;
+    try { rec.start(); recLive = true; }
+    catch(err){ dl('start refused: ' + err.message); toast('Dictation failed, tap the mic again'); fresh = true; dict.on = false; return; }
+    clearTimeout(watchT);
+    watchT = setTimeout(() => {
+      if (dict.on && !gotResult){ dl('nothing in 6 s: stopping'); toast('I can’t hear anything, tap the mic again'); fresh = true; try { rec.abort(); } catch(e){ finishDictation(); } }
+    }, 6000);
+  }
+  function stopDictation(){
+    clearTimeout(silenceT);
+    if (dict.sim){ simT.forEach(clearTimeout); finishDictation(); }
+    else if (rec && recLive){ dl('stop requested'); rec.stop(); }
+    else finishDictation();
+  }
+  function finishDictation(){
+    if (!dict.on) return;
+    dict.on = false; dict.sim = false; clearTimeout(silenceT); clearTimeout(watchT);
+    const k = tgt ? tgt.kind : null; tgt = null;
+    // fin de phrase : une commande d'outil part toute seule
+    if ((k === 'free' && cmd.value) || (k === 'tool' && text.value.trim())) send();
+  }
+  // dictée simulée (sans micro) : mêmes étapes, mots envoyés un par un
+  function simulateDictation(phrase){
+    if (dict.on) stopDictation();
+    if (asleep.value){ asleep.value = false; clearLock(); lockState.value = 'hidden'; }
+    if (journalOpen.value) closeJournal();
+    if (view.value !== 'main' || tchat.value.length || chip.value) reset();
+    tgt = dTarget(); dBase = tgt.get(); dict.on = true; dict.sim = true; suggShown.value = false;
+    const words = phrase.split(' ');
+    simT = words.map((w,i) => setTimeout(() => { tgt && tgt.set(joinText(dBase, words.slice(0, i+1).join(' '))); }, 500 + i * 380));
+    simT.push(setTimeout(finishDictation, 500 + words.length * 380 + 1200));
+  }
+
+  /* ---- applications extérieures (non prototypées) ---- */
+  const appOpen = ref(null), appDrag = ref(0);
+  function openApp(a){ if (!requireUnlock()) return; suggShown.value = false; appOpen.value = a; appDrag.value = 0; }
+  function closeApp(){ appOpen.value = null; appDrag.value = 0; reset(); }
+  // fermer : glisser vers le haut depuis la barre du bas (comme le geste « accueil » d'iOS), ou la toucher
+  let ad = null;
+  function appDown(e){ ad = { y:e.clientY, t:performance.now() }; e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId); }
+  function appMove(e){ if (ad) appDrag.value = Math.min(0, (e.clientY - ad.y) / scale.value); }
+  function appUp(){ if (!ad) return; const d = appDrag.value, quick = performance.now() - ad.t < 250; ad = null; if (d < -60 || (quick && d > -8)) closeApp(); else appDrag.value = 0; }
+
+  /* ---- toast ---- */
+  const toastMsg = ref(''), toastKey = ref(0); let toastT = null;
+  function toast(m){ toastMsg.value = m; toastKey.value++; clearTimeout(toastT); toastT = setTimeout(() => toastMsg.value = '', 1800); }
+
+  /* ---- navigation ---- */
+  function reset(){
+    view.value = 'main'; text.value = ''; chip.value = null; tchat.value = []; tmode.value = 'tool'; ctx.value = false; moreOpen.value = false; chanOpen.value = false;
+    suggShown.value = false; layout.value = 'alpha'; shift.value = 'on'; ringing.value = null;
+  }
+  const moreOpen = ref(false);
+  function pickMore(o){
+    moreOpen.value = false;
+    if (!MODES[o.id]){ toast(o.label + ': not prototyped yet'); return; }
+    if (!requireUnlock()) return;
+    reset(); chip.value = { kind:o.id }; shift.value = 'on'; suggShown.value = true;
+  }
+  function modeOpen(){
+    const k = chip.value.kind;
+    if (k === 'map'){ view.value = 'plan'; }
+    else if (k === 'web') openApp({ name:'Browser', detail: text.value.trim() ? '“' + text.value.trim() + '”' : '', color:'#26282c' });
+  }
+  function startAt(){ if (!requireUnlock()) return; reset(); chip.value = { kind:'at' }; shift.value = 'on'; }
+  function choose(s){
+    if (!requireUnlock()) return;
+    suggShown.value = false;
+    // on garde le chemin d'accès (puce @ ou Plan + texte tapé) pour que Effacer y revienne
+    const from = chip.value && (chip.value.kind === 'at' || MODES[chip.value.kind]) ? { chip: chip.value, text: text.value } : null;
+    if (s.type === 'contact'){ text.value = ''; chip.value = { kind:'contact', c:s.c, from }; enterContact(); }
+    else if (s.type === 'place'){ text.value = ''; chip.value = { kind:'place', p:s.p, from }; }
+    else if (s.type === 'alarms') openAlarms();
+    else if (s.type === 'note') openNote(s.n);
+    else if (s.type === 'search'){ startSearch(s.label); }
+    else if (s.type === 'app') openApp(s.a);
+    else if (s.type === 'web') openApp({ name:'Browser', detail:'“' + s.label + '”', color:'#26282c' });
+    shift.value = 'on';
+  }
+  /* ---- Recherche (loupe de l'accueil, ou « Rechercher » sur un texte déjà tapé) ---- */
+  function startSearch(q){
+    if (!requireUnlock()) return;
+    const t = q !== undefined ? q : '';
+    reset(); chip.value = { kind:'search' }; text.value = t; shift.value = t ? 'off' : 'on';
+  }
+  function search(){ startSearch(text.value.trim()); }
+  function webSearch(q){ q = (q || '').trim(); openApp({ name:'Browser', detail: q ? '“' + q + '”' : '', color:'#26282c' }); }
+  const searchResults = computed(() => {
+    if (!chip.value || chip.value.kind !== 'search') return [];
+    const raw = text.value.trim(), q = norm(raw);
+    const sec = [];
+    if (!q){
+      sec.push({ title:'Recent searches', rows: WEB_RECENTS.map(r => ({ key:'r'+r, icon:'search', label:r, sub:'', kind:'web', q:r })) });
+      sec.push({ title:'Frequent apps', rows: ['Instagram','Weather','Calendar'].map(n => APPS.find(a => a.name === n)).map(a => ({ key:'a'+a.name, icon:'app', label:a.name, sub:a.sub, kind:'app', a })) });
+      return sec;
+    }
+    const starts = s => norm(s).startsWith(q), word = s => norm(s).split(/[\s’'-]+/).some(w => w.startsWith(q)), has = s => norm(s).includes(q);
+    const score = s => starts(s) ? 3 : word(s) ? 2 : 0;
+    // ce qu'il y a dans le téléphone
+    const cs = CONTACTS.filter(c => word(c.name)).map(c => ({ key:'c'+c.id, icon:'at', label:c.name, sub:'Contact', kind:'contact', c, sc:score(c.name) }));
+    const as = APPS.filter(a => word(a.name)).map(a => ({ key:'a'+a.name, icon:'app', label:a.name, sub:'App', kind:'app', a, sc:score(a.name)+0.5 }));
+    if (word('Alarms')) as.unshift({ key:'reveils', icon:'alarm', label:'Alarms', sub:'Tool', kind:'alarms', sc:score('Alarms')+0.5 });
+    const ns = notes.filter(n => has(n.title) || (q.length > 2 && has(n.text))).map(n => ({ key:'n'+n.id, icon:'note', label:n.title, sub:'Note', kind:'note', n, sc:score(n.title) }));
+    const ms = q.length < 3 ? [] : sections.flatMap(x => x.items.filter(i => i.type !== 'note' && has(i.name + ' ' + i.preview)).map(i => ({ key:'m'+i.id, icon:JICON[i.type], label:i.name, sub:i.preview, kind:'item', it:i, sc:0 })));
+    const pl = [...PLACES.filter(p => word(p.name)), ...addressSuggestions(/^\d/.test(q) || STREET_TYPES[q.split(' ')[0]] ? raw : '1 ' + raw).map(p => ({ ...p, name:p.name.replace(/^1 /,'') }))]
+      .slice(0,3).map(p => ({ key:'p'+p.name+p.sub, icon:'pin', label:p.name, sub:p.sub, kind:'place', p, sc: score(p.name) - 0.5 }));
+    const hist = q.length < 2 ? [] : BROWSER_HISTORY.filter(h => has(h.t) || has(h.d)).map(h => ({ key:'h'+h.t, icon:'globe', label:h.t, sub:h.d, kind:'web', q:h.t, sc: word(h.t) ? 2 : 0 }));
+    // sur le web : suggestions de saisie + « Rechercher sur le web »
+    const key = Object.keys(WEB_SUGG).find(k => q.startsWith(k) || k.startsWith(q) && q.length >= 3);
+    const sugg = (key ? WEB_SUGG[key].filter(x => norm(x).startsWith(q.slice(0, Math.max(2, q.length)))) : []).slice(0,3);
+    const web = [...sugg.map(x => ({ key:'w'+x, icon:'search', label:x, sub:'', kind:'web', q:x })),
+                 { key:'wq', icon:'globe', label:'Search “' + raw + '”', sub:'on the web', kind:'web', q:raw }];
+    // meilleurs résultats : ce qui commence par le texte tapé, applications et contacts en premier
+    const best = [...as, ...cs, ...ns, ...pl, ...hist].filter(r => r.sc >= 2).sort((a,b) => b.sc - a.sc).slice(0,2);
+    const used = new Set(best.map(r => r.key)), rest = l => l.filter(r => !used.has(r.key)).slice(0,3);
+    if (best.length) sec.push({ title:'Top hits', rows:best });
+    sec.push({ title:'On the web', rows:web });
+    for (const [title, l] of [['Contacts', cs], ['Apps', as], ['Notes', ns], ['Messages and calls', ms], ['Places', pl], ['Browser history', hist]]){
+      const r = rest(l); if (r.length) sec.push({ title, rows:r });
+    }
+    return sec;
+  });
+  function openResult(r){
+    if (r.kind === 'web') return webSearch(r.q);
+    if (r.kind === 'app') return openApp(r.a);
+    if (r.kind === 'alarms') return openAlarms();
+    if (r.kind === 'note') return openNote(r.n);
+    if (r.kind === 'contact'){ reset(); chip.value = { kind:'contact', c:r.c }; enterContact(); return; }
+    if (r.kind === 'place'){ reset(); chip.value = { kind:'place', p:r.p }; return; }
+    if (r.kind === 'item'){ if (r.it.contact){ const c = CONTACTS.find(c => c.id === r.it.contact); reset(); chip.value = { kind:'contact', c }; enterContact(); } else toast('Opens “' + r.it.name + '”'); }
+  }
+
+  /* ---- conversation ---- */
+  const flowEl = ref(null), histEl = ref(null), lineEl = ref(null), tchatEl = ref(null), noteEl = ref(null);
+  const spacerH = ref(600);
+  function enterContact(){
+    nextTick(() => {
+      const f = flowEl.value; if (!f) return;
+      spacerH.value = f.clientHeight;
+      nextTick(() => {
+        if (adaptive.value){ f.scrollTop = f.scrollHeight; return; }
+        // l'historique se charge au-dessus de la ligne de saisie, qui reste à sa place
+        f.scrollTop = lineEl.value.offsetTop - (88 + safeTop());
+      });
+    });
+  }
+  const safeTop = () => { const v = getComputedStyle(document.documentElement).getPropertyValue('--sat'); return parseFloat(v) || 0; };
+  function keepLineVisible(){
+    nextTick(() => {
+      const f = flowEl.value; if (!f) return;
+      if (adaptive.value){ f.scrollTo({ top:f.scrollHeight, behavior:'smooth' }); return; }
+      const y = lineEl.value.offsetTop - f.scrollTop, max = 300 + safeTop();
+      if (y > max) f.scrollTo({ top:f.scrollTop + (y - max), behavior:'smooth' });
+    });
+  }
+  watch(adaptive, () => { if (chip.value && chip.value.kind === 'contact') enterContact(); });
+
+  function sendToContact(){
+    const c = chip.value.c, t = text.value.trim(); if (!t) return;
+    const list = threads[c.id];
+    const m = reactive({ id:uid++, from:'me', text:t, status:'Delivered', fresh:true });
+    list.push(m); text.value = ''; shift.value = 'on';
+    keepLineVisible();
+    setTimeout(() => m.status = 'Read', 1400);
+    if (c.replies && c.replies.length){
+      setTimeout(() => { list.push({ id:uid++, from:'them', text:c.replies[(list.length) % c.replies.length], fresh:true }); keepLineVisible(); }, 3000);
+    }
+  }
+
+  /* ---- réveils ---- */
+  const DAYS_ALL = [0,1,2,3,4,5,6];
+  const fmt = a => a.h + ':' + String(a.m).padStart(2,'0');
+  function daysLabel(a, short){
+    const d = [...a.days].sort();
+    if (!d.length) return 'Once';
+    if (d.length === 7) return 'Every day';
+    if (d.join() === '0,1,2,3,4') return short ? 'Mon – Fri' : 'Monday — Friday';
+    if (d.join() === '5,6') return short ? 'Sat – Sun' : 'Saturday — Sunday';
+    if (d.length === 1) return a.once ? DAYSFULL[d[0]] + ' only' : DAYSFULL[d[0]];
+    return d.map(i => DAYS3[i]).join(', ');
+  }
+  function toggleDay(a, i){ const k = a.days.indexOf(i); if (k >= 0) a.days.splice(k,1); else a.days.push(i); }
+  const selAlarm = ref(null);
+  const cur = computed(() => alarms.find(a => a.id === selAlarm.value));
+  let alarmsBack = 'main';
+  function openAlarms(a){
+    if (!requireUnlock()) return;
+    alarmsBack = tchat.value.length ? 'tchat' : 'main';
+    if (!a && cmd.value){            // « réveil 7h » → Ouvrir Réveil : le réveil est créé et sélectionné
+      a = reactive({ id:uid++, ...cmd.value }); alarms.push(a); text.value = ''; alarmsBack = 'main';
+    }
+    selAlarm.value = (a || alarms[0]).id;
+    view.value = 'alarms'; suggShown.value = false;
+    nextTick(syncWheel);
+  }
+  function closeAlarms(){ view.value = 'main'; if (alarmsBack === 'main'){ text.value=''; chip.value=null; tchat.value=[]; } }
+  function selectAlarm(a){ selAlarm.value = a.id; nextTick(() => { syncWheel(); const el = document.querySelector('.arow.sel'), l = document.querySelector('.alist'); if (el && l){ const t = el.offsetTop, bt = t + el.offsetHeight + 12; if (t < l.scrollTop) l.scrollTo({ top:t, behavior:'smooth' }); else if (bt > l.scrollTop + l.clientHeight) l.scrollTo({ top:bt - l.clientHeight, behavior:'smooth' }); } }); }
+  function addAlarm(){ const a = reactive({ id:uid++, h:8, m:0, days:[], on:true }); alarms.push(a); selectAlarm(a); }
+
+  /* molette heures / minutes */
+  const hCol = ref(null), mCol = ref(null), wh = ref(0), wm = ref(0);
+  const IH = 44;
+  let syncing = false, wheelT = null;
+  function syncWheel(){
+    if (!cur.value || !hCol.value) return;
+    syncing = true;
+    hCol.value.scrollTop = cur.value.h * IH; mCol.value.scrollTop = cur.value.m * IH;
+    wh.value = hCol.value.scrollTop; wm.value = mCol.value.scrollTop;
+    setTimeout(() => syncing = false, 60);
+  }
+  function onWheel(which, e){
+    const top = e.target.scrollTop;
+    if (which === 'h') wh.value = top; else wm.value = top;
+    if (syncing || !cur.value) return;
+    clearTimeout(wheelT);
+    wheelT = setTimeout(() => {
+      const i = Math.round(top / IH);
+      if (which === 'h') cur.value.h = Math.max(0, Math.min(23, i)); else cur.value.m = Math.max(0, Math.min(59, i));
+    }, 90);
+  }
+  function wstyle(i, top){
+    const d = Math.min(2.5, Math.abs(i*IH - top) / IH);
+    const fs = d < 1 ? 46 - 14*d : 32 - 8*(d-1);
+    return { fontSize: fs + 'px', color: `rgba(255,255,255,${Math.max(.18, 1 - d*.42)})` };
+  }
+
+  /* échange « réveil 7h » / « demain uniquement » */
+  /* discussion avec l'IA (repris de la v1 : points de saisie, puis réponse écrite mot à mot) */
+  let aiBusy = false;
+  function askAI(){
+    const t = text.value.trim(); if (!t || aiBusy) return;
+    text.value = ''; shift.value = 'on'; tmode.value = 'ai'; aiBusy = true;
+    tchat.value.push({ id:uid++, type:'me', text:t });
+    const dots = { id:uid++, type:'typing' };
+    setTimeout(() => { tchat.value.push(dots); scrollTool(); }, 300);
+    const hit = (LANG === 'en' ? AI_ANSWERS_EN : AI_ANSWERS).find(a => a.re.test(norm(t).replace(/['’]/g,' ')));
+    const words = (hit ? hit.a : (LANG === 'en' ? AI_DEFAULT_EN : AI_DEFAULT)(t)).split(/(\s+)/);
+    setTimeout(() => {
+      const i0 = tchat.value.indexOf(dots); if (i0 >= 0) tchat.value.splice(i0, 1);
+      const m = reactive({ id:uid++, type:'ai', long:true, streaming:true, text:'' });
+      tchat.value.push(m);
+      let i = 0;
+      const iv = setInterval(() => {
+        m.text += words[i++] || '';
+        if (i % 6 === 0) scrollTool();
+        if (i >= words.length){ clearInterval(iv); m.streaming = false; aiBusy = false; scrollTool(); }
+      }, 30);
+    }, 1300);
+    scrollTool();
+  }
+  function sendToTool(){
+    if (tmode.value === 'ai') return askAI();
+    const t = text.value.trim(); if (!t) return;
+    text.value = ''; shift.value = 'on';
+    const a = parseAlarm(t);
+    // la saisie devient la bulle et l'aperçu devient la carte, sans délai ni fondu : pas de trou entre l'aperçu et la réponse
+    tchat.value.push({ id:uid++, type:'me', text:t, still: !!a });
+    const last = [...tchat.value].reverse().find(x => x.type === 'alarm');
+    const n = norm(t);
+    if (a){
+      const al = reactive({ id:uid++, ...a }); alarms.push(al);
+      tchat.value.push({ id:uid++, type:'alarm', alarm:al, still:true });
+      // « Réveil modifié » vient sous la carte, dans la phrase de réponse
+      setTimeout(() => { tchat.value.push(a.once
+        ? { id:uid++, type:'ai', text:'Alarm updated. I’ll turn it off tomorrow once you stop it.', note:'Upcoming action saved' }
+        : { id:uid++, type:'ai', text:'Alarm updated.' }); scrollTool(); }, 450);
+    } else if (last && /demain uniquement|juste demain|une seule fois|seulement demain|tomorrow only|only tomorrow|just tomorrow|only once|just once/.test(n)){
+      last.alarm.days = [tomorrowIdx()]; last.alarm.once = true;
+      setTimeout(() => { tchat.value.push({ id:uid++, type:'ai', text:'Alarm updated. I’ll turn it off once you stop it.', note:'Upcoming action saved' }); scrollTool(); }, 600);
+    } else if (last && /semaine|week/.test(n)){
+      last.alarm.days = [0,1,2,3,4]; last.alarm.once = false;
+      setTimeout(() => { tchat.value.push({ id:uid++, type:'ai', text:'Alarm updated: Monday to Friday.' }); scrollTool(); }, 600);
+    } else if (last && /annule|supprime|desactive|cancel|delete|turn off|disable/.test(n)){
+      last.alarm.on = false;
+      setTimeout(() => { tchat.value.push({ id:uid++, type:'ai', text:'Alarm turned off.' }); scrollTool(); }, 600);
+    } else {
+      setTimeout(() => { tchat.value.push({ id:uid++, type:'ai', text:'I can change the time, the days, or turn it off.' }); scrollTool(); }, 600);
+    }
+    scrollTool();
+  }
+  const scrollTool = () => nextTick(() => { const el = tchatEl.value; if (el) el.scrollTo({ top:el.scrollHeight, behavior:'smooth' }); });
+
+  /* le lendemain */
+  const ringing = ref(null);
+  const tomorrowLabel = computed(() => { const d = tomorrowDate(); return DAYSFULL[(d.getDay()+6)%7] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()]; });
+  function ring(){
+    const a = [...alarms].reverse().find(a => a.on && a.once) || [...alarms].reverse().find(a => a.on) || alarms[0];
+    if (asleep.value){ asleep.value = false; clearLock(); lockState.value = 'hidden'; }
+    ringing.value = a;
+  }
+  function snooze(){ const a = ringing.value; ringing.value = null; toast('Will ring again at ' + a.h + ':' + String(a.m + 9).padStart(2,'0')); }
+  function stopRing(){
+    const a = ringing.value; ringing.value = null;
+    if (a.once){ a.on = false; toast('Alarm turned off, as asked last night'); }
+  }
+
+  /* ---- notes ---- */
+  const noteText = ref(''); let noteRef = null;
+  function openNote(n){
+    if (!asleep.value && !requireUnlock()) return;
+    if (asleep.value){ asleep.value = false; clearLock(); lockState.value = 'hidden'; }
+    reset(); noteRef = n; noteText.value = n ? n.text : ''; view.value = 'note'; shift.value = n ? 'off' : 'on';
+    nextTick(() => { const el = noteEl.value; if (el) el.scrollTop = el.scrollHeight; });
+  }
+  function saveNote(){
+    const t = noteText.value.replace(/\s+$/,'');
+    if (t){
+      const title = t.split('\n')[0].slice(0,40);
+      if (noteRef){ noteRef.text = noteText.value; noteRef.title = title; }
+      else notes.unshift({ id:'n'+uid++, title, sub:'Note', text:noteText.value });
+      toast('Note saved');
+    }
+    reset();
+  }
+  function toggleCheck(){ noteText.value += (noteText.value.endsWith('\n') || !noteText.value ? '' : '\n') + '☐ '; }
+  function saveTyped(){
+    const t = text.value; const title = t.split('\n')[0].slice(0,40);
+    notes.unshift({ id:'n'+uid++, title, sub:'Note', text:t });
+    reset(); toast('Note saved: ' + title);
+  }
+
+  /* ---- envoi ---- */
+  function send(){
+    if (!requireUnlock()) return;
+    if (view.value === 'note') return;
+    if (tchat.value.length) return sendToTool();
+    if (chip.value && chip.value.kind === 'contact') return sendToContact();
+    if (chip.value && chip.value.kind === 'place'){ placeActions.value[0].run(); return; }
+    if (chip.value && chip.value.kind === 'search'){ const first = searchResults.value[0]; if (first && text.value.trim()) openResult(first.rows[0]); return; }
+    if (chip.value && chip.value.kind === 'web'){ if (text.value.trim()) openApp({ name:'Browser', detail:'“' + text.value.trim() + '”', color:'#26282c' }); return; }
+    if (chip.value) return;
+    if (cmd.value) return sendToTool();
+    if (text.value.trim()) askAI();     // Envoyer en texte libre : discussion avec l'IA (Rechercher a son propre bouton)
+  }
+  function enter(withShift){
+    if (journalOpen.value) return;
+    if (view.value === 'note'){ typeChar('\n'); return; }
+    if (view.value !== 'main') return;
+    const plain = !chip.value && !tchat.value.length;
+    if (plain && withShift){ typeChar('\n'); return; }
+    if (chip.value && (chip.value.kind === 'web' || chip.value.kind === 'search')){ send(); return; }
+    if (suggestions.value.length && (chip.value && (chip.value.kind === 'at' || MODES[chip.value.kind]) || (plain && !cmd.value))){ choose(suggestions.value[0]); return; }
+    if (plain && !cmd.value && text.value.trim()){ typeChar('\n'); return; }   // texte libre : retour à la ligne (prise de note)
+    send();
+  }
+
+  /* ---- frappe ---- */
+  function typeChar(c){
+    if (ringing.value || asleep.value || appOpen.value) return;
+    if (journalOpen.value){ if (jSearch.value){ jQuery.value += c; afterType(c); if (jEl.value) jEl.value.scrollTop = 0; } return; }
+    if (view.value === 'note'){ noteText.value += c; afterType(c); nextTick(() => { const el = noteEl.value; if (el) el.scrollTop = el.scrollHeight; }); return; }
+    if (view.value !== 'main') return;
+    moreOpen.value = false;
+    if (c === '@' && idle.value){ startAt(); return; }
+    text.value += c; afterType(c);
+  }
+  function afterType(c){
+    if (shift.value === 'on') shift.value = 'off';
+    if (layout.value === 'num' && c === ' ') layout.value = 'alpha';
+    const src = view.value === 'note' ? noteText.value : text.value;
+    if (/(^|[.!?\n]\s*)$/.test(src) && shift.value === 'off' && /[.!?\n]/.test(c)) shift.value = 'on';
+  }
+  function backspace(){
+    if (journalOpen.value){ if (jSearch.value) jQuery.value = [...jQuery.value].slice(0,-1).join(''); return; }
+    if (view.value === 'note'){ noteText.value = noteText.value.slice(0,-1); return; }
+    if (view.value !== 'main') return;
+    if (text.value){ text.value = [...text.value].slice(0,-1).join(''); if (!text.value && !chip.value) shift.value = 'on'; return; }
+    if (chip.value && !tchat.value.length){
+      // retirer la puce redonne le nom tapé, comme dans un champ de saisie
+      const k = chip.value; chip.value = null;
+      if (k.from){ chip.value = k.from.chip; text.value = k.from.text; shift.value = k.from.text ? 'off' : 'on'; }
+      else if (k.kind === 'contact') text.value = k.c.name; else if (k.kind === 'place') text.value = k.p.name;
+      suggShown.value = true;
+    }
+  }
+
+  /* ---- clavier virtuel ---- */
+  const layout = ref('alpha'), shift = ref('on'), downKey = ref(null);
+  const accent = reactive({ key:null, vars:[], sel:0, align:'c' });
+  const K = (k,col) => ({ id:'k-'+k, type:'char', k, col });
+  const rows = computed(() => layout.value === 'alpha' ? [
+      [...(LANG === 'en' ? 'qwertyuiop' : 'azertyuiop')].map(K),
+      [...[...(LANG === 'en' ? 'asdfghjkl' : 'qsdfghjkl')].map(K), { id:'bs', type:'bs' }],
+      [{ id:'shift', type:'shift', flex:1.5 }, ...[...(LANG === 'en' ? 'zxcvbnm' : 'wxcvbnm')].map((c,i)=>K(c,i+1)), { id:'enter', type:'enter', flex:1.5 }],
+      [{ id:'num', type:'num', flex:1.6 }, { id:'space', type:'space', flex:5.4 }, { id:'flash', type:'flash', flex:1.5 }, { id:'cam', type:'cam', flex:1.5 }],
+    ] : [
+      [...'1234567890'].map(K),
+      [...[...(LANG === 'en' ? '-/:;()$&"' : '-/:;()€&"')].map(K), { id:'bs', type:'bs' }],
+      [{ id:'k-+', type:'char', k:'+', flex:1.5 }, ...[...".,?!'@h"].map(K), { id:'enter', type:'enter', flex:1.5 }],
+      [{ id:'num', type:'num', flex:1.6 }, { id:'space', type:'space', flex:5.4 }, { id:'flash', type:'flash', flex:1.5 }, { id:'cam', type:'cam', flex:1.5 }],
+    ]);
+  const g = { key:null, mode:null, lp:null, rep:null, repFired:false };
+  function keyDown(e, key){
+    if (e.button > 0) return;
+    Object.assign(g, { key, mode:'tap', repFired:false });
+    downKey.value = key.id;
+    if (key.type === 'char' && layout.value === 'alpha' && VARS[key.k]){
+      g.lp = setTimeout(() => { Object.assign(accent, { key, vars:[...VARS[key.k]], sel:0, align: key.col < 2 ? 'l' : key.col > 7 ? 'r' : 'c' }); g.mode = 'accent'; downKey.value = null; }, 380);
+    }
+    if (key.type === 'bs') g.rep = setTimeout(function rep(){ backspace(); g.repFired = true; g.rep = setTimeout(rep, 70); }, 450);
+  }
+  function onMove(e){
+    if (swMove(e)) return;
+    if (g.mode !== 'accent') return;
+    const els = document.querySelectorAll('.apop [data-v]'); let sel = els.length - 1;
+    for (let i = 0; i < els.length; i++){ if (e.clientX < els[i].getBoundingClientRect().right){ sel = i; break; } }
+    accent.sel = sel;
+  }
+  function onUp(e){
+    if (swUp(e)){ clearTimeout(g.lp); clearTimeout(g.rep); downKey.value = null; g.key = null; g.mode = null; return; }
+    clearTimeout(g.lp); clearTimeout(g.rep);
+    if (g.mode === 'accent'){ if (accent.key){ const v = accent.vars[accent.sel]; typeChar(shift.value !== 'off' ? v.toUpperCase() : v); } accent.key = null; }
+    else if (g.key && !g.repFired && e.type !== 'pointercancel') pressKey(g.key);
+    downKey.value = null; g.key = null; g.mode = null;
+  }
+  let lastShift = 0;
+  function pressKey(k){
+    switch (k.type){
+      case 'char': typeChar(layout.value === 'alpha' && shift.value !== 'off' ? k.k.toUpperCase() : k.k); break;
+      case 'space': typeChar(' '); break;
+      case 'bs': backspace(); break;
+      case 'enter': enter(false); break;
+      case 'shift': { const t = performance.now();
+        if (shift.value === 'lock') shift.value = 'off'; else if (t - lastShift < 320) shift.value = 'lock'; else shift.value = shift.value === 'on' ? 'off' : 'on';
+        lastShift = t; break; }
+      case 'num': layout.value = layout.value === 'alpha' ? 'num' : 'alpha'; break;
+      case 'flash': toast('Flashlight'); break;
+      case 'cam': toast('Camera'); break;
+    }
+  }
+
+  /* ---- clavier de l'ordinateur ---- */
+  function onKey(e){
+    if (e.metaKey || e.ctrlKey) return;
+    if (dict.on && e.key !== 'Escape' && !(e.target.closest && e.target.closest('.panel'))) stopDictation();
+    if (e.target.closest && e.target.closest('.panel')) return;
+    if (asleep.value){ if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); wake(); } return; }
+    if (appOpen.value){ if (e.key === 'Escape'){ e.preventDefault(); closeApp(); } return; }
+    if (journalOpen.value){
+      if (e.key === 'Escape'){ e.preventDefault(); if (jSearch.value) stopJSearch(); else closeJournal(); return; }
+      if (e.key === 'PageUp'){ e.preventDefault(); closeJournal(); return; }
+      if (e.key === 'Backspace'){ e.preventDefault(); backspace(); return; }
+      if (e.key.length === 1 && !e.altKey){ e.preventDefault(); if (!jSearch.value) startJSearch(e.key); else typeChar(e.key); }
+      return;
+    }
+    if (e.key === 'PageDown'){ e.preventDefault(); if (canSwipe(document.body)) openJournal(); return; }
+    if (e.key === 'Escape'){ e.preventDefault(); if (ringing.value) ringing.value = null; else if (view.value === 'alarms') closeAlarms(); else if (idle.value && view.value === 'main' && !tchat.value.length) sleep(); else reset(); return; }
+    if (e.key === 'Backspace'){ e.preventDefault(); backspace(); return; }
+    if (e.key === 'Enter'){ e.preventDefault(); enter(e.shiftKey); return; }
+    if (e.key.length === 1){ e.preventDefault(); typeChar(e.key); }
+  }
+
+  /* ---- démo : tape un texte lettre par lettre ---- */
+  let demoT = [];
+  function demo(str){
+    demoT.forEach(clearTimeout); demoT = [];
+    reset(); if (asleep.value){ asleep.value = false; clearLock(); lockState.value = 'hidden'; }
+    [...str].forEach((c,i) => demoT.push(setTimeout(() => { typeChar(c); if (i === 0) shift.value = 'off'; }, 120 + i*90)));
+  }
+
+  onMounted(() => {
+    fit(); window.addEventListener('resize', fit); setTimeout(fit, 400);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('click', () => { ctx.value = false; });
+    const j = jEl.value;
+    j.addEventListener('touchstart', e => jDown(e.touches[0].clientY), { passive:true });
+    j.addEventListener('touchmove', e => { if (sw.jOn) jMove(e.touches[0].clientY, e); }, { passive:false });
+    j.addEventListener('touchend', () => { if (sw.jOn) jUp(); });
+    // iOS : empêcher le zoom au double tap et au pincement
+    let lastTouch = 0;
+    document.addEventListener('touchend', e => { const t = Date.now(); if (t - lastTouch < 350) e.preventDefault(); lastTouch = t; }, { passive:false });
+    document.addEventListener('dblclick', e => e.preventDefault());
+    ['gesturestart','gesturechange','gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault()));
+    document.documentElement.dataset.build = BUILD;
+  });
+
+  return {
+    NOTES, DAYS2, DAYS3, icon, mapSvg, scale, opt, adaptive,
+    view, text, chip, tchat, alarms, thread, idle,
+    suggShown, suggestions, suggTitle, suggKey, cmd, preview, noteLike, place, placeActions,
+    toastMsg, toastKey, toast, ctx, openPlan,
+    jSearch, jQuery, startJSearch, stopJSearch, upcomingShown,
+    FILTERS, JICON, initials, avatarUrl, filterDot, journalOpen, jDragging, termStyle, journalStyle, filter, filteredSections, upcoming, setFilter, openItem, openUpcoming,
+    jEl, termDown, onTermWheel, onJWheel, jPointerDown, clickGuard, photo, openJournal, closeJournal,
+    MORE, MODES, moreOpen, pickMore, modeOpen, startSearch, webSearch, searchResults, openResult,
+    dict, toggleDictation, simulateDictation, dlog, toggleDlog, BUILD,
+    chanOpen, aggregated, chans, curChan, pickChan,
+    appOpen, appDrag, openApp, closeApp, appDown, appMove, appUp,
+    asleep, faceOk, lockState, shaking, lockHint, onLockTap, wake, sleep, onPhoneTap, reset, startAt, choose, search, route, showIn, send, demo,
+    flowEl, histEl, lineEl, tchatEl, noteEl, spacerH,
+    fmt, daysLabel, toggleDay, selAlarm, cur, openAlarms, closeAlarms, selectAlarm, addAlarm,
+    hCol, mCol, wh, wm, onWheel, wstyle,
+    ringing, tomorrowLabel, ring, snooze, stopRing,
+    noteText, openNote, saveNote, toggleCheck, saveTyped,
+    layout, shift, downKey, accent, rows, keyDown,
+  };
+}}).mount('#app');
+</script>
+</body>
+</html>

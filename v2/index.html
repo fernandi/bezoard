@@ -13,7 +13,6 @@
 <link rel="apple-touch-icon" href="../icons/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@100..600&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/vue@3.4.38/dist/vue.global.js"></script>
 <style>
 /* Valeurs relevées dans Figma, page Déclinaisons (« Suggestion objet et action ») */
@@ -26,7 +25,7 @@
   --send:#e9e5dc;        /* bouton Envoyer */
   --signal:#f2c14e;      /* indications : non lu, appel manqué (pastilles du journal) */
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro","Helvetica Neue",system-ui,sans-serif;
-  --kfont:"ABC Diatype","ABC Diatype Unlicensed Trial","Geist",system-ui,sans-serif;
+  --kfont:var(--font);   /* SF partout, clavier compris */
   --ease:cubic-bezier(.2,.8,.2,1);
   --kb-h:223px;          /* clavier : 4 rangées de 53 px + marge */
   --bar-b:calc(var(--kb-h) + 16px + var(--sab));   /* bas de la rangée de boutons */
@@ -42,7 +41,7 @@ svg{display:block}
 
 /* ---------- Panneau de contrôle (bureau) ---------- */
 .page{height:100%;display:flex;align-items:center;justify-content:center}
-.panel{position:fixed;left:28px;top:28px;width:260px;font-size:13px;line-height:1.5;color:#2a2826;font-family:"Geist",system-ui,sans-serif}
+.panel{position:fixed;left:28px;top:28px;width:260px;font-size:13px;line-height:1.5;color:#2a2826;font-family:var(--font)}
 .panel h1{font-size:22px;font-weight:500;letter-spacing:-.01em}
 .panel .sub{color:#8a867f;margin-bottom:22px}
 .pgroup{margin-bottom:20px}
@@ -253,11 +252,11 @@ svg{display:block}
 .term .flow,.term .tchat,.term .sugg-c,.term .note,.term .wcol,.term .alist{touch-action:pan-y}
 .journal{position:absolute;inset:0;background:#000;z-index:40;transition:transform .5s var(--ease)}
 .term.dragging,.journal.dragging{transition:none}
-.jscroll{position:absolute;inset:0;overflow-y:auto;padding:calc(70px + var(--sat)) 16px calc(110px + var(--sab));scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y}
+.jscroll{position:absolute;inset:0;overflow-y:auto;padding:calc(70px + var(--sat)) 0 calc(110px + var(--sab));scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y}
 .jscroll::-webkit-scrollbar{display:none}
-.jtitle{font-size:28px;font-weight:300;line-height:34px;padding:30px 8px 12px}
+.jtitle{font-size:28px;font-weight:300;line-height:34px;padding:30px 24px 12px}
 .jsec:first-child .jtitle{padding-top:0}
-.jcard{background:var(--card);border-radius:16px;overflow:hidden}
+.jcard{background:var(--card);overflow:hidden}   /* bord à bord, comme les listes de WhatsApp */
 .jhero{height:170px;background:#1d1d1d}
 .jhero img,.jgrid img{width:100%;height:100%;object-fit:cover;display:block}
 .jgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
@@ -271,16 +270,16 @@ svg{display:block}
 .jicon{background:#1f1f1f}
 .jicon .ic{width:24px;height:24px}
 .jside{align-self:flex-start;display:flex;flex-direction:column;align-items:flex-end;gap:8px;padding-top:2px;flex:none}
-.jt{font-size:15px;line-height:20px;color:var(--gray)}
+.jt{font-size:15px;line-height:20px;font-weight:400;color:#9a9aa0}
 .jt.un{color:var(--signal)}
 .jit:active{background:rgba(255,255,255,.03)}
 .jtx{flex:1;min-width:0}
-.jnm{font-size:17px;line-height:22px;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.jpv{font-size:15px;line-height:20px;color:var(--gray);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px}
+.jnm{font-size:17px;line-height:22px;font-weight:500;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jpv{font-size:16px;line-height:21px;font-weight:400;color:#9a9aa0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px}
 .jdot{width:10px;height:10px;border-radius:50%;background:var(--signal);flex:none}
 .jth{width:44px;height:44px;border-radius:10px;overflow:hidden;flex:none;background:#222}
 .jth img{width:100%;height:100%;object-fit:cover}
-.jwhen{font-size:15px;color:var(--gray);white-space:nowrap}
+.jwhen{font-size:15px;font-weight:400;color:#9a9aa0;white-space:nowrap}
 .jtag{font-size:12px;color:var(--gray);border:1px solid #2a2a2a;border-radius:8px;padding:1px 6px;margin-left:2px}
 .jend{text-align:center;color:var(--gray);font-size:15px;padding:40px 0}
 .jempty{text-align:center;color:var(--gray);font-size:17px;padding:120px 0}
@@ -834,7 +833,9 @@ svg{display:block}
 /* =====================================================================
    DONNÉES FICTIVES — à modifier librement pour itérer
    ===================================================================== */
-const BUILD = '23';
+const BUILD = '25';
+/* langue : la version anglaise (/en, générée par tools/make-en.py) a <html lang="en"> */
+const LANG = (document.documentElement.lang || 'fr').slice(0,2) === 'en' ? 'en' : 'fr';
 
 /* canaux de chaque contact (choix du canal par défaut dans la conversation) ; les autres contacts ont SMS + WhatsApp */
 const CHANNELS = {
@@ -877,6 +878,16 @@ const AI_ANSWERS = [
   { re:/macron/, a:"Emmanuel Macron est président de la République depuis 2017. Tu veux les dernières actualités, ou je retrouve le message de Pol qui en parlait ?" },
   { re:/^(bonjour|salut|hello|coucou)/, a:"Bonjour ! Je peux écrire à quelqu'un, régler un réveil, trouver un lieu ou répondre à une question. Qu'est-ce que je fais pour toi ?" },
 ];
+const AI_ANSWERS_EN = [
+  { re:/ratatouille/, a:"For 4 people: 2 zucchini, 1 eggplant, 2 bell peppers, 4 tomatoes, 1 onion, 2 garlic cloves, thyme and olive oil. Brown each vegetable separately, then let everything simmer for 40 minutes on low heat. It's even better the next day." },
+  { re:/weather|rain|umbrella/, a:"In Paris today: 63°F, cloudy with sunny spells late in the afternoon. Low chance of rain (15%) around 6 pm. Tomorrow, 66°F and sunny." },
+  { re:/summar|recap/, a:"In short: three topics stand out in today's conversations — dinner at Mom's tonight, the link Pol sent, and the keys Marie left with the concierge." },
+  { re:/translat/, a:"Here's the translation: « J'arrive dans une dizaine de minutes ! »" },
+  { re:/remind|don t forget|dont forget|todo/, a:"Got it. I'll remind you tonight at 6 pm and add it to « My to-do list »." },
+  { re:/macron/, a:"Emmanuel Macron has been President of France since 2017. Do you want the latest news, or should I find Pol's message about it?" },
+  { re:/^(hello|hi|hey)\b/, a:"Hi! I can write to someone, set an alarm, find a place or answer a question. What can I do for you?" },
+];
+const AI_DEFAULT_EN = q => `Good question. For « ${q} », here are three ways to go: start with what you already have (messages and notes), add a targeted web search, then I'll give you a short summary. Shall I run the search?`;
 const AI_DEFAULT = q => `Bonne question. Pour « ${q} », je te propose trois pistes : commencer par ce que tu as déjà (messages et notes), compléter avec une recherche web ciblée, puis te faire une synthèse courte. Tu veux que je lance la recherche ?`;
 
 const STREETS = {
@@ -893,7 +904,8 @@ const STREETS = {
   allée:['Verte|11'],
 };
 const STREET_TYPES = { rue:'rue', r:'rue', boulevard:'boulevard', boul:'boulevard', bd:'boulevard', bld:'boulevard', blvd:'boulevard',
-  avenue:'avenue', av:'avenue', ave:'avenue', place:'place', pl:'place', quai:'quai', impasse:'impasse', imp:'impasse', passage:'passage', allee:'allée', all:'allée' };
+  avenue:'avenue', av:'avenue', ave:'avenue', place:'place', pl:'place', quai:'quai', impasse:'impasse', imp:'impasse', passage:'passage', allee:'allée', all:'allée',
+  street:'rue', st:'rue', ave:'avenue', square:'place', sq:'place' };
 const SHORT = { boulevard:'bd', avenue:'av.' };
 const STOP = /^(de|du|des|la|le|les|l|d)$/;
 const STREET_LIST = Object.entries(STREETS).flatMap(([t, l]) => l.map(x => { const [n, a] = x.split('|'); return { t, n, a }; }));
@@ -1104,6 +1116,7 @@ const NUMW = { 'dix sept':17, 'dix huit':18, 'dix neuf':19, 'vingt et une':21, '
 const MINW = { 'quarante cinq':45, trente:30, quinze:15, quarante:40, cinquante:50, vingt:20, dix:10, cinq:5 };
 const DAYW = ['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'];
 function parseAlarm(t){
+  if (LANG === 'en') return parseAlarmEn(t);
   let n = norm(t).replace(/[-'’.,!?]/g,' ').replace(/\s+/g,' ');
   const hw = Object.keys(NUMW).join('|'), mw = Object.keys(MINW).join('|');
   n = n.replace(new RegExp('\\b(' + hw + ') heures?\\b', 'g'), (m,w) => NUMW[w] + 'h')
@@ -1128,12 +1141,44 @@ function parseAlarm(t){
   const once = /uniquement|seulement|juste demain|une seule fois|1 seule fois|pour demain/.test(rest);
   return { h, m:mi, days, on:true, once };
 }
+/* anglais : « alarm 7am », « alarm 7:30 every weekday », « wake me up at half past seven », « alarm seven but only tomorrow »… */
+const NUMW_EN = { one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10, eleven:11, twelve:12 };
+const MINW_EN = { 'forty five':45, 'o clock':0, fifteen:15, thirty:30, forty:40, fifty:50, twenty:20, ten:10, five:5 };
+const DAYW_EN = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
+function parseAlarmEn(t){
+  let n = norm(t).replace(/[-'’.,!?]/g,' ').replace(/\s+/g,' ');
+  const hw = Object.keys(NUMW_EN).join('|'), mw = Object.keys(MINW_EN).join('|');
+  const num = w => NUMW_EN[w] !== undefined ? NUMW_EN[w] : +w;
+  n = n.replace(new RegExp('\\bhalf past (\\d{1,2}|' + hw + ')\\b', 'g'), (m,w) => num(w) + ':30')
+       .replace(new RegExp('\\bquarter past (\\d{1,2}|' + hw + ')\\b', 'g'), (m,w) => num(w) + ':15')
+       .replace(new RegExp('\\bquarter to (\\d{1,2}|' + hw + ')\\b', 'g'), (m,w) => ((num(w) + 23) % 24) + ':45')
+       .replace(new RegExp('\\b(' + hw + ')\\b', 'g'), (m,w) => NUMW_EN[w])
+       .replace(new RegExp('(\\d) (' + mw + ')\\b', 'g'), (m,d,w) => d + ':' + String(MINW_EN[w]).padStart(2,'0'))
+       .replace(/\bnoon\b/g, '12:00').replace(/\bmidnight\b/g, '0:00');
+  const m = n.match(/\b(?:alarm|wake me(?: up)?|wake up)\b(.*)$/);
+  if (!m) return null;
+  const rest = m[1];
+  const tm = rest.match(/(\d{1,2})(?: ?: ?(\d{2}))? ?(am|pm|a m|p m)?\b/);
+  if (!tm) return null;
+  let h = +tm[1], mi = +(tm[2] || 0);
+  const ap = tm[3] || '';
+  if (ap.startsWith('p') && h < 12) h += 12; else if (ap.startsWith('a') && h === 12) h = 0;
+  else if (!ap && /in the evening|tonight|at night|in the afternoon/.test(rest) && h < 12) h += 12;
+  if (h > 23 || mi > 59) return null;
+  let days = [tomorrowIdx()];
+  if (/week|monday to friday|monday through friday/.test(rest) && !/weekend/.test(rest)) days = [0,1,2,3,4];
+  else if (/every day|daily/.test(rest)) days = [0,1,2,3,4,5,6];
+  else if (/weekend/.test(rest)) days = [5,6];
+  else { const d = DAYW_EN.map((w,i) => new RegExp('\\b' + w + 's?\\b').test(rest) ? i : -1).filter(i => i >= 0); if (d.length) days = d; }
+  const once = /only|just tomorrow|one time|\bonce\b|for tomorrow/.test(rest);
+  return { h, m:mi, days, on:true, once };
+}
 /* « 31 av », « 31 av. de la Rép », « rue ober », « 43 temple »… → adresses de la base */
 function placeFromStreet(num, st){
   const arr = /^\d+$/.test(st.a) ? 'Paris ' + st.a : st.a;
   const h = [...(num + st.n)].reduce((x,c) => x + c.charCodeAt(0), 0);
   const name = (num ? num + ' ' : '') + (SHORT[st.t] || st.t) + ' ' + st.n;
-  return { id:'a-' + name, name, sub:arr, long: /^\d+$/.test(st.a) ? 'Paris ' + st.a + (st.a === '1' ? 'er' : 'ème') : st.a,
+  return { id:'a-' + name, name, sub:arr, long: /^\d+$/.test(st.a) ? 'Paris ' + st.a + (LANG === 'en' ? '' : st.a === '1' ? 'er' : 'ème') : st.a,
            eta:(8 + h % 30) + ' min en ' + (h % 3 ? 'métro' : 'bus') };
 }
 function addressSuggestions(raw){
@@ -1198,7 +1243,7 @@ createApp({ setup(){
   const suggKey = computed(() => (chip.value ? chip.value.kind : 'free') + ':' + (suggestions.value[0] ? suggestions.value[0].type : ''));
   /* ---- commandes ---- */
   const cmd = computed(() => !chip.value ? parseAlarm(text.value) : null);
-  const preview = computed(() => cmd.value && (dict.on || cmd.value.once || /semaine|tous les jours|chaque jour|week|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche/.test(norm(text.value))) ? cmd.value : null);
+  const preview = computed(() => cmd.value && (dict.on || cmd.value.once || /semaine|tous les jours|chaque jour|week|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|every day|daily|monday|tuesday|wednesday|thursday|friday|saturday|sunday/.test(norm(text.value))) ? cmd.value : null);
   const noteLike = computed(() => !chip.value && !cmd.value && (text.value.includes('\n') || text.value.length > 48));
 
   /* ---- suggestions ---- */
@@ -1467,7 +1512,7 @@ createApp({ setup(){
      si rien ne revient en 6 s, on coupe, on le dit, et la fois suivante on repart d'une écoute neuve. */
   let rec = null, recLive = false, pending = false, fresh = false, gotResult = false, watchT = null, pendT = null;
   function makeRec(){
-    const r = new SR(); r.lang = 'fr-FR'; r.interimResults = true; r.continuous = !IOS;
+    const r = new SR(); r.lang = LANG === 'en' ? 'en-US' : 'fr-FR'; r.interimResults = true; r.continuous = !IOS;
     r.onstart = () => dl('écoute démarrée');
     r.onaudiostart = () => dl('micro ouvert');
     r.onsoundstart = () => dl('son détecté');
@@ -1743,8 +1788,8 @@ createApp({ setup(){
     tchat.value.push({ id:uid++, type:'me', text:t });
     const dots = { id:uid++, type:'typing' };
     setTimeout(() => { tchat.value.push(dots); scrollTool(); }, 300);
-    const hit = AI_ANSWERS.find(a => a.re.test(norm(t)));
-    const words = (hit ? hit.a : AI_DEFAULT(t)).split(/(\s+)/);
+    const hit = (LANG === 'en' ? AI_ANSWERS_EN : AI_ANSWERS).find(a => a.re.test(norm(t).replace(/['’]/g,' ')));
+    const words = (hit ? hit.a : (LANG === 'en' ? AI_DEFAULT_EN : AI_DEFAULT)(t)).split(/(\s+)/);
     setTimeout(() => {
       const i0 = tchat.value.indexOf(dots); if (i0 >= 0) tchat.value.splice(i0, 1);
       const m = reactive({ id:uid++, type:'ai', long:true, streaming:true, text:'' });
@@ -1774,13 +1819,13 @@ createApp({ setup(){
       setTimeout(() => { tchat.value.push(a.once
         ? { id:uid++, type:'ai', text:'Réveil modifié, je le désactiverai demain une fois l’alarme arrêtée.', note:'Une action à venir enregistrée' }
         : { id:uid++, type:'ai', text:'Réveil modifié.' }); scrollTool(); }, 450);
-    } else if (last && /demain uniquement|juste demain|une seule fois|seulement demain/.test(n)){
+    } else if (last && /demain uniquement|juste demain|une seule fois|seulement demain|tomorrow only|only tomorrow|just tomorrow|only once|just once/.test(n)){
       last.alarm.days = [tomorrowIdx()]; last.alarm.once = true;
       setTimeout(() => { tchat.value.push({ id:uid++, type:'ai', text:'Réveil modifié, je le désactiverai une fois l’alarme arrêtée.', note:'Une action à venir enregistrée' }); scrollTool(); }, 600);
-    } else if (last && /semaine/.test(n)){
+    } else if (last && /semaine|week/.test(n)){
       last.alarm.days = [0,1,2,3,4]; last.alarm.once = false;
       setTimeout(() => { tchat.value.push({ id:uid++, type:'ai', text:'Réveil modifié : du lundi au vendredi.' }); scrollTool(); }, 600);
-    } else if (last && /annule|supprime|desactive/.test(n)){
+    } else if (last && /annule|supprime|desactive|cancel|delete|turn off|disable/.test(n)){
       last.alarm.on = false;
       setTimeout(() => { tchat.value.push({ id:uid++, type:'ai', text:'Réveil désactivé.' }); scrollTool(); }, 600);
     } else {
@@ -1889,13 +1934,13 @@ createApp({ setup(){
   const accent = reactive({ key:null, vars:[], sel:0, align:'c' });
   const K = (k,col) => ({ id:'k-'+k, type:'char', k, col });
   const rows = computed(() => layout.value === 'alpha' ? [
-      [...'azertyuiop'].map(K),
-      [...[...'qsdfghjkl'].map(K), { id:'bs', type:'bs' }],
-      [{ id:'shift', type:'shift', flex:1.5 }, ...[...'wxcvbnm'].map((c,i)=>K(c,i+1)), { id:'enter', type:'enter', flex:1.5 }],
+      [...(LANG === 'en' ? 'qwertyuiop' : 'azertyuiop')].map(K),
+      [...[...(LANG === 'en' ? 'asdfghjkl' : 'qsdfghjkl')].map(K), { id:'bs', type:'bs' }],
+      [{ id:'shift', type:'shift', flex:1.5 }, ...[...(LANG === 'en' ? 'zxcvbnm' : 'wxcvbnm')].map((c,i)=>K(c,i+1)), { id:'enter', type:'enter', flex:1.5 }],
       [{ id:'num', type:'num', flex:1.6 }, { id:'space', type:'space', flex:5.4 }, { id:'flash', type:'flash', flex:1.5 }, { id:'cam', type:'cam', flex:1.5 }],
     ] : [
       [...'1234567890'].map(K),
-      [...[...'-/:;()€&"'].map(K), { id:'bs', type:'bs' }],
+      [...[...(LANG === 'en' ? '-/:;()$&"' : '-/:;()€&"')].map(K), { id:'bs', type:'bs' }],
       [{ id:'k-+', type:'char', k:'+', flex:1.5 }, ...[...".,?!'@h"].map(K), { id:'enter', type:'enter', flex:1.5 }],
       [{ id:'num', type:'num', flex:1.6 }, { id:'space', type:'space', flex:5.4 }, { id:'flash', type:'flash', flex:1.5 }, { id:'cam', type:'cam', flex:1.5 }],
     ]);
