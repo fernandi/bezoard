@@ -34,6 +34,7 @@
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 html,body{height:100%}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}   /* iOS : pas de grossissement automatique des textes */
 body{background:#e8e6e1;font-family:var(--font);color:#1a1a1a;overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 svg{display:block}
@@ -96,7 +97,8 @@ svg{display:block}
 .line.withchip{padding-left:16px}
 .line .chip{margin-right:9px}
 .line .typed{vertical-align:middle}
-.atchip{gap:0;padding:0 10px;font-size:20px}
+.atchip{gap:6px;padding:0 12px 0 10px;font-size:20px}   /* même puce @ en saisie et une fois le contact choisi */
+.atchip .caret{margin-left:-5px}
 
 .sugg{position:absolute;left:16px;right:16px;bottom:var(--card-b);z-index:3;animation:rise .2s var(--ease)}
 .sugg-t{font-size:15px;color:var(--gray);padding:0 8px 11px}
@@ -239,6 +241,8 @@ svg{display:block}
 .jgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:-6px 0 6px}
 .jgrid div{aspect-ratio:1;background:#1d1d1d;overflow:hidden}
 .jit{display:flex;align-items:center;gap:12px;width:100%;padding:9px 16px;text-align:left}
+.jlead{width:32px;height:32px;flex:none;display:flex;align-items:center;justify-content:center}
+.jav{width:32px;height:32px;border-radius:50%;background:var(--pill);display:flex;align-items:center;justify-content:center;font-size:13px;letter-spacing:.02em}
 .jit:active{background:rgba(255,255,255,.03)}
 .jtx{flex:1;min-width:0}
 .jnm{font-size:18px;line-height:23px;display:flex;align-items:center;gap:6px}
@@ -307,13 +311,14 @@ svg{display:block}
 .sempty{color:var(--gray);font-size:15px;padding:8px}
 .term .sres{touch-action:pan-y}
 .modechip{gap:8px;padding:0 12px 0 10px;font-size:20px}
+.modechip .caret{margin-left:-7px}   /* annule l'écart de la puce : le curseur colle au texte */
 .moremenu{max-height:224px}
 .srow.soon{opacity:.55}
 .bar .pill.on{background:#3a3833}
 .appdetail{font-size:18px;color:rgba(255,255,255,.8);margin-top:10px}
 .mic.rec{background:var(--send);color:#000;animation:micpulse 1.2s ease-in-out infinite}
 @keyframes micpulse{50%{box-shadow:0 0 0 7px rgba(233,229,220,.16)}}
-.listening{color:var(--gray)}
+.listening{color:var(--gray);margin-left:2px}   /* comme un texte indicatif : le curseur est avant */
 .toast{position:absolute;left:50%;top:calc(70px + var(--sat));transform:translateX(-50%);z-index:30;background:#1f1f1f;color:#ddd;font-size:14px;padding:8px 14px;border-radius:12px;white-space:nowrap;animation:rise .2s var(--ease);pointer-events:none;max-width:340px;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
@@ -521,7 +526,7 @@ svg{display:block}
         </div>
         <div class="fade"></div>
         <div class="hdr">
-          <button v-if="adaptive" class="chip" @click="toast('Infos du contact (piste)')"><span class="ic" v-html="icon('at')"></span>{{ chip.c.name }}</button>
+          <button v-if="adaptive" class="chip atchip" @click="toast('Infos du contact (piste)')"><span class="ic" v-html="icon('at')"></span>{{ chip.c.name }}</button>
           <span class="grow"></span>
           <button class="round" @click="toast('Appel ' + chip.c.name + '…')"><span class="ic" v-html="icon('phone')"></span></button>
           <button class="round" @click="toast('Visio ' + chip.c.name + '…')"><span class="ic" v-html="icon('video')"></span></button>
@@ -545,12 +550,11 @@ svg{display:block}
       <template v-else>
         <div class="ta" v-if="!idle || dict.on">
           <div v-if="!(chip && (chip.kind==='at' || chip.kind==='search'))" class="line" :class="{withchip:chip}">
-            <span v-if="dict.on && idle" class="listening">Je vous écoute…</span>
             <template v-if="chip && MODES[chip.kind]">
               <span class="chip modechip"><span class="ic" v-html="icon(MODES[chip.kind].icon)"></span>{{ text }}<i class="caret"></i></span>
             </template>
             <template v-else>
-              <button v-if="chip && chip.kind==='place'" class="chip" @click.stop="ctx=!ctx"><span class="ic" v-html="icon('pin')"></span>{{ chip.p.name }} <span class="sub">{{ chip.p.sub }}</span></button><span class="typed">{{ text }}</span><i class="caret"></i>
+              <button v-if="chip && chip.kind==='place'" class="chip" @click.stop="ctx=!ctx"><span class="ic" v-html="icon('pin')"></span>{{ chip.p.name }} <span class="sub">{{ chip.p.sub }}</span></button><span class="typed">{{ text }}</span><i class="caret"></i><span v-if="dict.on && idle" class="listening">Je vous écoute…</span>
             </template>
           </div>
           <!-- aperçu d'une commande de réveil -->
@@ -567,7 +571,7 @@ svg{display:block}
         </div>
         <div class="hdr" v-if="!idle || dict.on">
           <!-- @ et Recherche : la saisie part tout en haut à gauche, comme dans un outil déjà ouvert -->
-          <span v-if="chip && chip.kind==='at'" class="chip atchip hchip">@{{ text }}<i class="caret"></i></span>
+          <span v-if="chip && chip.kind==='at'" class="chip atchip hchip"><span class="ic" v-html="icon('at')"></span><span class="hq">{{ text }}</span><i class="caret"></i></span>
           <span v-else-if="chip && chip.kind==='search'" class="chip modechip hchip"><span class="ic" v-html="icon('search')"></span><span class="hq">{{ text }}</span><i class="caret"></i></span>
           <span class="grow"></span>
           <button class="round" @click="reset()"><span class="ic" v-html="icon('x')"></span></button>
@@ -710,7 +714,7 @@ svg{display:block}
               <div v-if="sec.showHero" class="jhero"><img :src="photo(sec.hero,800,400)" loading="lazy" alt="" onerror="this.remove()"></div>
               <div v-if="sec.showGrid" class="jgrid"><div v-for="ph in sec.photos" :key="ph"><img :src="photo(ph,300,300)" loading="lazy" alt="" onerror="this.remove()"></div></div>
               <button v-for="it in sec.items" :key="it.id" class="jit" @click="openItem(it)">
-                <span class="ic" v-html="icon(JICON[it.type])"></span>
+                <span class="jlead"><span v-if="it.type==='message'" class="jav">{{ initials(it.name) }}</span><span v-else class="ic" v-html="icon(JICON[it.type])"></span></span>
                 <span class="jtx">
                   <span class="jnm">{{ it.name }}<i v-if="it.unread" class="jdot"></i></span>
                   <span class="jpv">{{ it.preview }}</span>
@@ -771,7 +775,7 @@ svg{display:block}
 /* =====================================================================
    DONNÉES FICTIVES — à modifier librement pour itérer
    ===================================================================== */
-const BUILD = '11';
+const BUILD = '16';
 
 const CONTACTS = [
   { id:'maman', name:'Maman', sub:'Mobile',
@@ -837,6 +841,7 @@ const FILTERS = [
   { id:'all', label:'Tout' }, { id:'upcoming', label:'À venir' }, { id:'unread', label:'Non lu' }, { id:'call', label:'Appels' },
   { id:'photo', label:'Photos' }, { id:'message', label:'Messages' }, { id:'mail', label:'Mails' }, { id:'note', label:'Notes' }, { id:'ai', label:'IA' },
 ];
+const initials = n => n.split(/[\s-]+/).filter(Boolean).slice(0,2).map(w => w[0].toUpperCase()).join('');
 const JICON = { message:'at', call:'phone', note:'note', ai:'ai', mail:'mail' };
 const SECTIONS = [
   { id:'s0', title:"Aujourd'hui", hero:'bz-cap', photos:['bz-cap','bz-a1','bz-a2','bz-a3','bz-a4','bz-a5'], items:[
@@ -1841,7 +1846,7 @@ createApp({ setup(){
     suggShown, suggestions, suggTitle, suggKey, cmd, preview, noteLike, place, placeActions,
     toastMsg, toastKey, toast, ctx, openPlan,
     jSearch, jQuery, startJSearch, stopJSearch, upcomingShown,
-    FILTERS, JICON, journalOpen, jDragging, termStyle, journalStyle, filter, filteredSections, upcoming, setFilter, openItem, openUpcoming,
+    FILTERS, JICON, initials, journalOpen, jDragging, termStyle, journalStyle, filter, filteredSections, upcoming, setFilter, openItem, openUpcoming,
     jEl, termDown, onTermWheel, onJWheel, jPointerDown, clickGuard, photo, openJournal, closeJournal,
     MORE, MODES, moreOpen, pickMore, modeOpen, startSearch, webSearch, searchResults, openResult,
     dict, toggleDictation, simulateDictation,
