@@ -138,6 +138,12 @@ svg{display:block}
 .tlink{display:flex;align-items:center;gap:6px;font-size:17px;padding:12px 3px 26px}
 .tnote{display:flex;align-items:center;gap:6px;font-size:15px;color:var(--gray);padding:10px 3px 26px}
 .areply{font-size:20px;line-height:26px;padding:0 3px;max-width:240px;animation:rise .25s var(--ease)}
+.areply.long{max-width:none;white-space:pre-wrap}
+.typing{display:inline-flex;gap:5px;padding:10px 3px 30px}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--gray);animation:dot 1.1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+.scaret{display:inline-block;width:2px;height:20px;margin-left:2px;vertical-align:-3px;background:#fff;animation:blink 1s steps(1) infinite}
 
 .acard{background:var(--card);border-radius:16px;padding:20px 16px 22px;display:flex;align-items:center;gap:12px;animation:rise .25s var(--ease)}
 .acard .t{flex:1;min-width:0}
@@ -482,8 +488,9 @@ svg{display:block}
               </div>
               <button class="tlink" @click="openAlarms(it.alarm)"><span class="ic" v-html="icon('open')"></span>Ouvrir Réveils</button>
             </template>
+            <div v-else-if="it.type==='typing'" class="typing"><i></i><i></i><i></i></div>
             <template v-else-if="it.type==='ai'">
-              <div class="areply">{{ it.text }}</div>
+              <div class="areply" :class="{long:it.long}">{{ it.text }}<span v-if="it.streaming" class="scaret"></span></div>
               <div v-if="it.note" class="tnote"><span class="ic" style="width:16px;height:16px" v-html="icon('clip')"></span>{{ it.note }}</div>
               <div v-else style="height:26px"></div>
             </template>
@@ -764,7 +771,7 @@ svg{display:block}
 /* =====================================================================
    DONNÉES FICTIVES — à modifier librement pour itérer
    ===================================================================== */
-const BUILD = '10';
+const BUILD = '11';
 
 const CONTACTS = [
   { id:'maman', name:'Maman', sub:'Mobile',
@@ -788,6 +795,17 @@ const PLACES = [
 
 /* Fausses adresses : une petite base de voies (parisiennes et un peu de banlieue).
    Les suggestions d'adresse partent du type de voie tapé (rue, bd, av…), avec ou sans numéro. */
+const AI_ANSWERS = [
+  { re:/ratatouille/, a:"Pour 4 personnes : 2 courgettes, 1 aubergine, 2 poivrons, 4 tomates, 1 oignon, 2 gousses d'ail, thym et huile d'olive. Fais revenir chaque légume séparément, puis laisse mijoter le tout 40 minutes à feu doux. Elle est encore meilleure le lendemain." },
+  { re:/meteo|pluie|temps qu|parapluie/, a:"À Paris aujourd'hui : 17°, nuageux avec des éclaircies en fin d'après-midi. Risque de pluie faible (15 %) vers 18 h. Demain, 19° et soleil." },
+  { re:/resum/, a:"En bref : trois sujets dominent tes échanges du jour — le dîner chez Maman ce soir, le lien envoyé par Pol, et les clés que Marie a laissées chez le gardien." },
+  { re:/tradu/, a:"Voici la traduction : « I'll be there in about ten minutes! »" },
+  { re:/rappel|n'oublie|todo/, a:"C'est noté. Je te le rappelle ce soir à 18 h et je l'ajoute à « Ma todo list »." },
+  { re:/macron/, a:"Emmanuel Macron est président de la République depuis 2017. Tu veux les dernières actualités, ou je retrouve le message de Pol qui en parlait ?" },
+  { re:/^(bonjour|salut|hello|coucou)/, a:"Bonjour ! Je peux écrire à quelqu'un, régler un réveil, trouver un lieu ou répondre à une question. Qu'est-ce que je fais pour toi ?" },
+];
+const AI_DEFAULT = q => `Bonne question. Pour « ${q} », je te propose trois pistes : commencer par ce que tu as déjà (messages et notes), compléter avec une recherche web ciblée, puis te faire une synthèse courte. Tu veux que je lance la recherche ?`;
+
 const STREETS = {
   boulevard:['Beaumarchais|11','du Temple|3','Voltaire|11','Richard-Lenoir|11','de Belleville|20','Saint-Germain|6','Saint-Michel|5','Haussmann|9',
              'de Sébastopol|2','de Magenta|10','de la Villette|19','du Montparnasse|14','Raspail|7','de Strasbourg|10','Diderot|12','de Ménilmontant|20','des Capucines|9','de Belleville|Montreuil'],
@@ -1083,7 +1101,8 @@ createApp({ setup(){
   const view = ref('main');            // main | plan | alarms | note
   const text = ref('');
   const chip = ref(null);              // {kind:'at'} | {kind:'contact', c} | {kind:'place', p}
-  const tchat = ref([]);               // échange avec l'outil Réveils
+  const tchat = ref([]);               // échange avec l'outil Réveils ou avec l'IA
+  const tmode = ref('tool');           // 'tool' (réveils) | 'ai' (discussion)
   const alarms = reactive(ALARMS.map(a => ({ id:uid++, ...a })));
   const notes = reactive(NOTES.map(n => ({ ...n })));
   const threads = reactive({});
@@ -1389,7 +1408,7 @@ createApp({ setup(){
 
   /* ---- navigation ---- */
   function reset(){
-    view.value = 'main'; text.value = ''; chip.value = null; tchat.value = []; ctx.value = false; moreOpen.value = false;
+    view.value = 'main'; text.value = ''; chip.value = null; tchat.value = []; tmode.value = 'tool'; ctx.value = false; moreOpen.value = false;
     suggShown.value = false; layout.value = 'alpha'; shift.value = 'on'; ringing.value = null;
   }
   const moreOpen = ref(false);
@@ -1565,7 +1584,31 @@ createApp({ setup(){
   }
 
   /* échange « réveil 7h » / « demain uniquement » */
+  /* discussion avec l'IA (repris de la v1 : points de saisie, puis réponse écrite mot à mot) */
+  let aiBusy = false;
+  function askAI(){
+    const t = text.value.trim(); if (!t || aiBusy) return;
+    text.value = ''; shift.value = 'on'; tmode.value = 'ai'; aiBusy = true;
+    tchat.value.push({ id:uid++, type:'me', text:t });
+    const dots = { id:uid++, type:'typing' };
+    setTimeout(() => { tchat.value.push(dots); scrollTool(); }, 300);
+    const hit = AI_ANSWERS.find(a => a.re.test(norm(t)));
+    const words = (hit ? hit.a : AI_DEFAULT(t)).split(/(\s+)/);
+    setTimeout(() => {
+      const i0 = tchat.value.indexOf(dots); if (i0 >= 0) tchat.value.splice(i0, 1);
+      const m = reactive({ id:uid++, type:'ai', long:true, streaming:true, text:'' });
+      tchat.value.push(m);
+      let i = 0;
+      const iv = setInterval(() => {
+        m.text += words[i++] || '';
+        if (i % 6 === 0) scrollTool();
+        if (i >= words.length){ clearInterval(iv); m.streaming = false; aiBusy = false; scrollTool(); }
+      }, 30);
+    }, 1300);
+    scrollTool();
+  }
   function sendToTool(){
+    if (tmode.value === 'ai') return askAI();
     const t = text.value.trim(); if (!t) return;
     text.value = ''; shift.value = 'on';
     const a = parseAlarm(t);
@@ -1646,8 +1689,7 @@ createApp({ setup(){
     if (chip.value && chip.value.kind === 'web'){ if (text.value.trim()) openApp({ name:'Navigateur', detail:'« ' + text.value.trim() + ' »', color:'#26282c' }); return; }
     if (chip.value) return;
     if (cmd.value) return sendToTool();
-    if (noteLike.value) return saveTyped();
-    if (text.value.trim()) search();
+    if (text.value.trim()) askAI();     // Envoyer en texte libre : discussion avec l'IA (Rechercher a son propre bouton)
   }
   function enter(withShift){
     if (journalOpen.value) return;
