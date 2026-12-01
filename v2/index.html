@@ -156,14 +156,17 @@ svg{display:block}
 .day.on{background:#3a3a3a;color:#fff}
 
 /* ---------- Objet Réveils ---------- */
-.alist{position:absolute;left:16px;right:16px;top:calc(99px + var(--sat))}
+.alist{position:absolute;left:16px;right:16px;top:calc(99px + var(--sat));bottom:calc(392px + var(--sab));overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;
+  -webkit-mask-image:linear-gradient(#000 calc(100% - 24px),transparent);mask-image:linear-gradient(#000 calc(100% - 24px),transparent);padding-bottom:12px}
+.alist::-webkit-scrollbar{display:none}
+.afix{position:absolute;left:16px;right:16px;bottom:calc(292px + var(--sab))}
 .arow{display:flex;align-items:center;height:71px;padding:0 16px;border-radius:12px;width:100%;text-align:left;margin-bottom:4px}
 .arow.sel{background:var(--pill)}
 .arow .t{flex:1}
 .arow .time{font-size:30px;line-height:34px}
 .arow .when{font-size:15px;color:var(--gray)}
 .arow.add{height:50px;font-size:30px}
-.anote{display:block;font-size:15px;color:var(--gray);margin:34px 0 0 16px}
+.anote{display:block;font-size:15px;line-height:20px;color:var(--gray);margin:0 0 0 16px}
 .dpills{display:flex;justify-content:space-between;margin:30px 0 0}
 .dpill{min-width:38px;height:27px;border-radius:14px;background:#141414;color:#4a4a4a;font-size:15px;padding:0 7px}
 .dpill.on{background:#3a3a3a;color:#fff}
@@ -228,7 +231,7 @@ svg{display:block}
 .ctx{position:absolute;left:16px;top:calc(136px + var(--sat));z-index:8;background:#1c1c1c;border-radius:16px;padding:6px 16px;min-width:260px;box-shadow:0 12px 30px rgba(0,0,0,.6);animation:rise .18s var(--ease)}
 /* ---------- Journal (repris de la v1, aux valeurs de la v2) ---------- */
 .term{position:absolute;inset:0;transition:transform .5s var(--ease);touch-action:none}
-.term .flow,.term .tchat,.term .sugg-c,.term .note,.term .wcol{touch-action:pan-y}
+.term .flow,.term .tchat,.term .sugg-c,.term .note,.term .wcol,.term .alist{touch-action:pan-y}
 .journal{position:absolute;inset:0;background:#000;z-index:40;transition:transform .5s var(--ease)}
 .term.dragging,.journal.dragging{transition:none}
 .jscroll{position:absolute;inset:0;overflow-y:auto;padding:calc(70px + var(--sat)) 16px calc(110px + var(--sab));scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y}
@@ -437,6 +440,9 @@ svg{display:block}
             <span class="switch" :class="{on:a.on}" @click.stop="a.on=!a.on"></span>
           </button>
           <button class="arow add" @click="addAlarm()">+</button>
+        </div>
+        <!-- bas fixe : note, jours et molette ; seule la liste au-dessus défile -->
+        <div class="afix">
           <span class="anote">Ajouter une note</span>
           <div class="dpills" v-if="cur">
             <button v-for="(d,i) in DAYS3" :key="d" class="dpill" :class="{on:cur.days.includes(i)}" @click="toggleDay(cur,i)">{{ d }}</button>
@@ -779,7 +785,7 @@ svg{display:block}
 /* =====================================================================
    DONNÉES FICTIVES — à modifier librement pour itérer
    ===================================================================== */
-const BUILD = '18';
+const BUILD = '19';
 
 const CONTACTS = [
   { id:'maman', name:'Maman', sub:'Mobile',
@@ -1625,7 +1631,7 @@ createApp({ setup(){
     nextTick(syncWheel);
   }
   function closeAlarms(){ view.value = 'main'; if (alarmsBack === 'main'){ text.value=''; chip.value=null; tchat.value=[]; } }
-  function selectAlarm(a){ selAlarm.value = a.id; nextTick(syncWheel); }
+  function selectAlarm(a){ selAlarm.value = a.id; nextTick(() => { syncWheel(); const el = document.querySelector('.arow.sel'), l = document.querySelector('.alist'); if (el && l){ const t = el.offsetTop, bt = t + el.offsetHeight + 12; if (t < l.scrollTop) l.scrollTo({ top:t, behavior:'smooth' }); else if (bt > l.scrollTop + l.clientHeight) l.scrollTo({ top:bt - l.clientHeight, behavior:'smooth' }); } }); }
   function addAlarm(){ const a = reactive({ id:uid++, h:8, m:0, days:[], on:true }); alarms.push(a); selectAlarm(a); }
 
   /* molette heures / minutes */
