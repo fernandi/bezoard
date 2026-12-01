@@ -24,6 +24,7 @@
   --card:#141414;        /* cartes, puces, bouton rond */
   --pill:#262522;        /* pilules */
   --send:#e9e5dc;        /* bouton Envoyer */
+  --signal:#f2c14e;      /* indications : non lu, appel manqué (pastilles du journal) */
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro","Helvetica Neue",system-ui,sans-serif;
   --kfont:"ABC Diatype","ABC Diatype Unlicensed Trial","Geist",system-ui,sans-serif;
   --ease:cubic-bezier(.2,.8,.2,1);
@@ -90,6 +91,24 @@ svg{display:block}
 /* ---------- Mise en page de l'écran ---------- */
 .hdr{position:absolute;top:calc(19px + var(--sat));left:16px;right:16px;height:40px;display:flex;align-items:center;gap:8px;z-index:6}
 .hdr .grow{flex:1}
+.chanchip{gap:6px;padding:0 10px}
+.chanchip .chev{width:14px;height:14px}
+.chanchip.open{background:#a7a7a7;color:#000}
+.chanveil{position:absolute;inset:0;z-index:7}
+.chanmenu{position:absolute;left:17px;width:302px;top:calc(64px + var(--sat));z-index:8;background:#a7a7a7;color:#000;border-radius:12px;padding:14px 18px 12px;animation:rise .18s var(--ease)}
+.cm-t{font-size:15px;line-height:19px;margin-bottom:6px}
+.cm-row{display:flex;align-items:center;width:100%;height:29px;text-align:left;font-size:15px;color:#000}
+.cm-dot{width:6px;height:6px;border-radius:50%;margin:0 14px 0 1px;flex:none}
+.cm-dot.on{background:#000}
+.cm-row .ic{margin-right:11px}
+.cm-l{flex:1;white-space:nowrap}
+.cm-l em{font-style:italic;margin-left:5px}
+.cm-w{font-size:12px;color:#5f5c5c}
+.cm-sep{height:1px;background:rgba(0,0,0,.15);margin:6px 0}
+.cm-agg{height:34px;cursor:pointer}
+.chanmenu .switch{width:42px;height:23px;background:#000}
+.chanmenu .switch::after{top:2px;left:2px;width:19px;height:19px;background:#a7a7a7}
+.chanmenu .switch.on::after{transform:translateX(19px);background:#fff}
 .fade{position:absolute;left:0;right:0;top:0;height:calc(120px + var(--sat));z-index:5;pointer-events:none;
   background:linear-gradient(#000 0%,rgba(0,0,0,.85) 45%,rgba(0,0,0,0) 100%)}
 .ta{position:absolute;left:0;right:0;top:0;bottom:calc(var(--bar-b) + 40px);overflow:hidden}
@@ -238,20 +257,28 @@ svg{display:block}
 .jscroll::-webkit-scrollbar{display:none}
 .jtitle{font-size:28px;font-weight:300;line-height:34px;padding:30px 8px 12px}
 .jsec:first-child .jtitle{padding-top:0}
-.jcard{background:var(--card);border-radius:16px;overflow:hidden;padding:6px 0}
-.jhero{height:170px;margin:-6px 0 6px;background:#1d1d1d}
+.jcard{background:var(--card);border-radius:16px;overflow:hidden}
+.jhero{height:170px;background:#1d1d1d}
 .jhero img,.jgrid img{width:100%;height:100%;object-fit:cover;display:block}
-.jgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:-6px 0 6px}
+.jgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
 .jgrid div{aspect-ratio:1;background:#1d1d1d;overflow:hidden}
-.jit{display:flex;align-items:center;gap:12px;width:100%;padding:9px 16px;text-align:left}
-.jlead{width:32px;height:32px;flex:none;display:flex;align-items:center;justify-content:center}
-.jav{width:32px;height:32px;border-radius:50%;background:var(--pill);display:flex;align-items:center;justify-content:center;font-size:13px;letter-spacing:.02em}
+/* lignes du journal : mesures de WhatsApp / Messages (avatar 56, nom 17, aperçu 15 sur 2 lignes, heure à droite, filet à partir du texte) */
+.jit{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:84px;padding:12px 16px;text-align:left}
+.jit + .jit::before{content:"";position:absolute;top:0;left:84px;right:0;height:1px;transform:scaleY(.5);transform-origin:top;background:#3a3a3a}
+.jlead{width:56px;height:56px;flex:none}
+.jav{width:56px;height:56px;border-radius:50%;background:#2a2a2a;display:flex;align-items:center;justify-content:center;font-size:21px;letter-spacing:.02em;overflow:hidden}
+.jav img{width:100%;height:100%;object-fit:cover;display:block}
+.jicon{background:#1f1f1f}
+.jicon .ic{width:24px;height:24px}
+.jside{align-self:flex-start;display:flex;flex-direction:column;align-items:flex-end;gap:8px;padding-top:2px;flex:none}
+.jt{font-size:15px;line-height:20px;color:var(--gray)}
+.jt.un{color:var(--signal)}
 .jit:active{background:rgba(255,255,255,.03)}
 .jtx{flex:1;min-width:0}
-.jnm{font-size:18px;line-height:23px;display:flex;align-items:center;gap:6px}
-.jpv{font-size:15px;line-height:19px;color:var(--gray);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.jdot{width:7px;height:7px;border-radius:50%;background:var(--send);flex:none}
-.jth{width:40px;height:40px;border-radius:12px;overflow:hidden;flex:none;background:#222}
+.jnm{font-size:17px;line-height:22px;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jpv{font-size:15px;line-height:20px;color:var(--gray);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px}
+.jdot{width:10px;height:10px;border-radius:50%;background:var(--signal);flex:none}
+.jth{width:44px;height:44px;border-radius:10px;overflow:hidden;flex:none;background:#222}
 .jth img{width:100%;height:100%;object-fit:cover}
 .jwhen{font-size:15px;color:var(--gray);white-space:nowrap}
 .jtag{font-size:12px;color:var(--gray);border:1px solid #2a2a2a;border-radius:8px;padding:1px 6px;margin-left:2px}
@@ -262,6 +289,8 @@ svg{display:block}
 .jfilters::-webkit-scrollbar{display:none}
 .jfilters button{flex:none;height:40px;border-radius:20px;background:var(--pill);padding:0 14px;font-size:17px;font-weight:400}
 .jfilters button.on{background:var(--send);color:#000}
+.jfilters button{position:relative}
+.fdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--signal);margin-left:7px;vertical-align:2px}
 .jfilters .jloupe{width:40px;padding:0;display:grid;place-items:center}
 .jsearch{position:absolute;left:16px;right:16px;bottom:var(--bar-b);height:40px;border-radius:20px;background:var(--pill);display:flex;align-items:center;gap:10px;padding:0 4px 0 14px;animation:rise .2s var(--ease)}
 .jsearch .jq{flex:1;min-width:0;font-size:18px;white-space:nowrap;overflow:hidden;display:flex;align-items:center}
@@ -534,8 +563,24 @@ svg{display:block}
           </div>
         </div>
         <div class="fade"></div>
+        <!-- choix du canal (WhatsApp, Signal…) : sans modéliser ce qui se passe derrière -->
+        <template v-if="adaptive && chanOpen">
+          <div class="chanveil" @click="chanOpen=false"></div>
+          <div class="chanmenu">
+            <div class="cm-t">Canal par défaut</div>
+            <button v-for="ch in chans" :key="ch.id" class="cm-row" @click="pickChan(ch)">
+              <i class="cm-dot" :class="{on:ch.id===curChan.id}"></i>
+              <span class="ic" v-html="icon(ch.icon)"></span>
+              <span class="cm-l">{{ ch.label }}<em v-if="ch.handle"> {{ ch.handle }}</em></span>
+              <span class="cm-w">{{ ch.when }}</span>
+            </button>
+            <div class="cm-sep"></div>
+            <div class="cm-row cm-agg" @click="aggregated=!aggregated"><span class="cm-l">Vue agrégée</span><span class="switch" :class="{on:aggregated}"></span></div>
+          </div>
+        </template>
         <div class="hdr">
           <button v-if="adaptive" class="chip atchip" @click="toast('Infos du contact (piste)')"><span class="ic" v-html="icon('at')"></span>{{ chip.c.name }}</button>
+          <button v-if="adaptive" class="chip chanchip" :class="{open:chanOpen}" @click.stop="chanOpen=!chanOpen"><span class="ic" v-html="icon(curChan.icon)"></span><span class="ic chev" v-html="icon('chevdown')"></span></button>
           <span class="grow"></span>
           <button class="round" @click="toast('Appel ' + chip.c.name + '…')"><span class="ic" v-html="icon('phone')"></span></button>
           <button class="round" @click="toast('Visio ' + chip.c.name + '…')"><span class="ic" v-html="icon('video')"></span></button>
@@ -708,7 +753,7 @@ svg{display:block}
             <h2 class="jtitle">À venir</h2>
             <div class="jcard">
               <button v-for="u in upcomingShown" :key="u.id" class="jit" @click="openUpcoming(u)">
-                <span class="ic" v-html="icon(u.icon)"></span>
+                <span class="jlead"><span class="jav jicon"><span class="ic" v-html="icon(u.icon)"></span></span></span>
                 <span class="jtx">
                   <span class="jnm">{{ u.name }}<span v-if="u.ai" class="jtag">IA</span></span>
                   <span class="jpv">{{ u.preview }}</span>
@@ -723,12 +768,16 @@ svg{display:block}
               <div v-if="sec.showHero" class="jhero"><img :src="photo(sec.hero,800,400)" loading="lazy" alt="" onerror="this.remove()"></div>
               <div v-if="sec.showGrid" class="jgrid"><div v-for="ph in sec.photos" :key="ph"><img :src="photo(ph,300,300)" loading="lazy" alt="" onerror="this.remove()"></div></div>
               <button v-for="it in sec.items" :key="it.id" class="jit" @click="openItem(it)">
-                <span class="jlead"><span v-if="it.type==='message'" class="jav">{{ initials(it.name) }}</span><span v-else class="ic" v-html="icon(JICON[it.type])"></span></span>
+                <span class="jlead">
+                  <span v-if="it.contact" class="jav"><img v-if="avatarUrl(it.contact)" :src="avatarUrl(it.contact)" loading="lazy" alt="" onerror="this.remove()"><template v-else>{{ initials(it.name) }}</template></span>
+                  <span v-else class="jav jicon"><span class="ic" v-html="icon(JICON[it.type])"></span></span>
+                </span>
                 <span class="jtx">
-                  <span class="jnm">{{ it.name }}<i v-if="it.unread" class="jdot"></i></span>
+                  <span class="jnm">{{ it.name }}</span>
                   <span class="jpv">{{ it.preview }}</span>
                 </span>
                 <span v-if="it.thumb" class="jth"><img :src="photo(it.thumb,100,100)" loading="lazy" alt="" onerror="this.remove()"></span>
+                <span class="jside"><span class="jt" :class="{un:it.unread}">{{ it.t }}</span><i v-if="it.unread" class="jdot"></i></span>
               </button>
             </div>
           </div>
@@ -738,7 +787,7 @@ svg{display:block}
         <div class="jfade" :class="{search:jSearch}"></div>
         <div v-if="!jSearch" class="jfilters">
           <button class="jloupe" @click="startJSearch()"><span class="ic" v-html="icon('search')"></span></button>
-          <button v-for="f in FILTERS" :key="f.id" :class="{on:filter===f.id}" @click="setFilter(f.id)">{{ f.label }}</button>
+          <button v-for="f in FILTERS" :key="f.id" :class="{on:filter===f.id}" @click="setFilter(f.id)">{{ f.label }}<i v-if="filterDot(f.id)" class="fdot"></i></button>
         </div>
         <div v-else class="jsearch">
           <span class="ic" v-html="icon('search')"></span>
@@ -785,7 +834,17 @@ svg{display:block}
 /* =====================================================================
    DONNÉES FICTIVES — à modifier librement pour itérer
    ===================================================================== */
-const BUILD = '19';
+const BUILD = '23';
+
+/* canaux de chaque contact (choix du canal par défaut dans la conversation) ; les autres contacts ont SMS + WhatsApp */
+const CHANNELS = {
+  maman: { def:'wa', list:[
+    { id:'sms', icon:'phone', label:'+33667891234', when:'24/11' },
+    { id:'wa', icon:'whatsapp', label:'Whatsapp', when:'aujourd’hui' },
+    { id:'signal', icon:'signal', label:'Signal', when:'1/10/2021' },
+    { id:'insta', icon:'instagram', label:'Instagram', handle:'@Adb_77', when:'17/11' } ] },
+};
+const channelsOf = c => CHANNELS[c.id] || { def:'wa', list:[ { id:'sms', icon:'phone', label:'SMS', when:'' }, { id:'wa', icon:'whatsapp', label:'Whatsapp', when:'aujourd’hui' } ] };
 
 const CONTACTS = [
   { id:'maman', name:'Maman', sub:'Mobile',
@@ -851,36 +910,39 @@ const FILTERS = [
   { id:'all', label:'Tout' }, { id:'upcoming', label:'À venir' }, { id:'unread', label:'Non lu' }, { id:'call', label:'Appels' },
   { id:'photo', label:'Photos' }, { id:'message', label:'Messages' }, { id:'mail', label:'Mails' }, { id:'note', label:'Notes' }, { id:'ai', label:'IA' },
 ];
+/* photos de profil (picsum, comme les autres images) : des photos « de la vie », pas des portraits posés ; les autres contacts gardent leurs initiales */
+const AVATARS = { albane:1014, paul:1005, pol:855, maman:590, louise:342 };
+const avatarUrl = id => AVATARS[id] ? `https://picsum.photos/id/${AVATARS[id]}/120/120` : '';
 const initials = n => n.split(/[\s-]+/).filter(Boolean).slice(0,2).map(w => w[0].toUpperCase()).join('');
 const JICON = { message:'at', call:'phone', note:'note', ai:'ai', mail:'mail' };
 const SECTIONS = [
-  { id:'s0', title:"Aujourd'hui", hero:'bz-cap', photos:['bz-cap','bz-a1','bz-a2','bz-a3','bz-a4','bz-a5'], items:[
-    { type:'message', contact:'albane', name:'Albane', preview:'De la ratatouille aussi', unread:true },
-    { type:'message', contact:'paul', name:'Paul Morin', preview:'Beaumarchais, à tout à l’heure', thumb:'bz-market' },
-    { type:'message', contact:'pol', name:'Pol', preview:'Tu as vu le discours de Macron ?' },
-    { type:'ai', name:'Rassembler des données', preview:'Voici une approche par type de contenu…' },
-    { type:'call', contact:'maman', name:'Maman', preview:'Appel manqué · 12:04', unread:true },
-    { type:'note', note:'todo', name:'Ma todo list', preview:'appeler le plombier, rendre les livres' },
-    { type:'mail', name:'Facture Heretique', preview:'Hermès IDO', unread:true },
+  { id:'s0', title:"Aujourd'hui", hero:'img/aujourdhui.jpg', photos:['bz-cap','bz-a1','bz-a2','bz-a3','bz-a4','bz-a5'], items:[
+    { type:'message', contact:'albane', name:'Albane', preview:'De la ratatouille aussi', t:'19:18', unread:true },
+    { type:'message', contact:'paul', name:'Paul Morin', preview:'Beaumarchais, à tout à l’heure', t:'18:27', thumb:'bz-market' },
+    { type:'message', contact:'pol', name:'Pol', preview:'Tu as vu le discours de Macron ?', t:'17:37' },
+    { type:'ai', name:'Rassembler des données', t:'16:02', preview:'Voici une approche par type de contenu…' },
+    { type:'call', contact:'maman', name:'Maman', preview:'Appel manqué', t:'12:04', unread:true },
+    { type:'note', note:'todo', name:'Ma todo list', t:'10:15', preview:'appeler le plombier, rendre les livres' },
+    { type:'mail', name:'Facture Heretique', preview:'Hermès IDO', unread:true, t:'09:30' },
   ]},
-  { id:'s1', title:'Hier', hero:'bz-face', photos:['bz-face','bz-b1','bz-b2','bz-b3'], items:[
-    { type:'message', contact:'albane', name:'Albane', preview:'Tu ramènes le dessert ?' },
-    { type:'ai', name:'Téléphone sans navigateur', preview:'recettes de cuisine au supermarché, horaires…' },
-    { type:'call', contact:'marie', name:'Marie', preview:'Appel sortant · 6 min' },
-    { type:'note', note:'coffre', name:'To-do Coffre', preview:'boîtes à musique bientôt « finies »' },
-    { type:'mail', name:'Facture Heretique', preview:'Hermès IDO — relance' },
+  { id:'s1', title:'Hier', hero:'img/hier.jpg', photos:['bz-face','bz-b1','bz-b2','bz-b3'], items:[
+    { type:'message', contact:'albane', name:'Albane', preview:'Tu ramènes le dessert ?', t:'21:40' },
+    { type:'ai', name:'Téléphone sans navigateur', t:'18:05', preview:'recettes de cuisine au supermarché, horaires…' },
+    { type:'call', contact:'marie', name:'Marie', preview:'Appel sortant · 6 min', t:'14:22' },
+    { type:'note', note:'coffre', name:'To-do Coffre', t:'11:10', preview:'boîtes à musique bientôt « finies »' },
+    { type:'mail', name:'Facture Heretique', preview:'Hermès IDO — relance', t:'08:45' },
   ]},
   { id:'s2', title:'Il y a 2 jours', hero:'bz-street', photos:['bz-street','bz-c1','bz-c2'], items:[
-    { type:'message', contact:'louise', name:'Louise', preview:'On se voit samedi ?' },
-    { type:'call', contact:'hugo', name:'Hugo', preview:'Appel entrant · 14 min' },
-    { type:'ai', name:'Comparer deux forfaits', preview:'Le second est plus avantageux si…' },
-    { type:'mail', name:'SNCF Connect', preview:'Votre e-billet Paris → Lyon' },
+    { type:'message', contact:'louise', name:'Louise', preview:'On se voit samedi ?', t:'20:12' },
+    { type:'call', contact:'hugo', name:'Hugo', preview:'Appel entrant · 14 min', t:'17:03' },
+    { type:'ai', name:'Comparer deux forfaits', t:'13:30', preview:'Le second est plus avantageux si…' },
+    { type:'mail', name:'SNCF Connect', preview:'Votre e-billet Paris → Lyon', t:'07:58' },
   ]},
   { id:'s3', title:'La semaine dernière', hero:'bz-sea', photos:['bz-sea','bz-d1','bz-d2','bz-d3','bz-d4','bz-d5'], items:[
-    { type:'message', contact:'camille', name:'Camille', preview:'Les photos sont trop belles' },
-    { type:'note', note:'brief', name:'Revoir le brief', preview:'relire la partie usages' },
-    { type:'call', contact:'mathilde', name:'Mathilde', preview:'Appel manqué', unread:true },
-    { type:'mail', name:'Banque', preview:'Votre relevé de novembre est disponible' },
+    { type:'message', contact:'camille', name:'Camille', preview:'Les photos sont trop belles', t:'lun.' },
+    { type:'note', note:'brief', name:'Revoir le brief', t:'lun.', preview:'relire la partie usages' },
+    { type:'call', contact:'mathilde', name:'Mathilde', preview:'Appel manqué', t:'dim.', unread:true },
+    { type:'mail', name:'Banque', preview:'Votre relevé de novembre est disponible', t:'sam.' },
   ]},
 ];
 /* Actions à venir enregistrées par l'IA (en plus de celles créées pendant la démo) */
@@ -949,6 +1011,10 @@ const ALARMS = [
    ICÔNES (traits, 24×24)
    ===================================================================== */
 const ICONS = {
+  chevdown:'<path d="M7 10l5 5 5-5"/>',
+  whatsapp:'<path d="M3.6 20.4l1.2-4.1a8.5 8.5 0 1 1 3.3 3.1z"/><path d="M9.2 8.3c-.3 2.9 3.3 6.6 6.4 6.4l.8-1.5-1.9-1-.9.8a5 5 0 0 1-2-2l.8-.9-1-1.9z"/>',
+  signal:'<circle cx="12" cy="12" r="9" stroke-dasharray="3 1.7"/><path d="M7.6 16.6l.7-2.5a4.6 4.6 0 1 1 1.6 1.7z"/>',
+  instagram:'<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".5" fill="currentColor"/>',
   search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
   at:'<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>',
   note:'<path d="M20 13V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h8z"/><path d="M13 20v-6a1 1 0 0 1 1-1h6"/>',
@@ -1111,6 +1177,10 @@ createApp({ setup(){
   const q = new URLSearchParams(location.search);
   const opt = reactive({ contact: q.get('contact') === 'libre' ? 'libre' : 'adaptive' });
   const adaptive = computed(() => opt.contact === 'adaptive');
+  const chanOpen = ref(false), aggregated = ref(false), chanSel = reactive({});
+  const chans = computed(() => chip.value && chip.value.c ? channelsOf(chip.value.c).list : []);
+  const curChan = computed(() => { if (!chip.value || !chip.value.c) return {}; const c = chip.value.c, d = channelsOf(c); return d.list.find(x => x.id === (chanSel[c.id] || d.def)) || d.list[0]; });
+  function pickChan(ch){ chanSel[chip.value.c.id] = ch.id; chanOpen.value = false; }
 
   /* ---- état ---- */
   const view = ref('main');            // main | plan | alarms | note
@@ -1280,6 +1350,9 @@ createApp({ setup(){
   function setFilter(id){ filter.value = id; if (jEl.value) jEl.value.scrollTo({ top:0, behavior:'smooth' }); }
   function openJournal(){ if (!requireUnlock()) return; ctx.value = false; if (jEl.value) jEl.value.scrollTop = 0; journalOpen.value = true; }
   function closeJournal(){ journalOpen.value = false; stopJSearch(); }
+  // pastille jaune sur un filtre quand il y a du nouveau de ce type (pas de nombre) ; pas sur Tout ni Non lu, qui les regroupent déjà
+  const DOT_FILTERS = ['call','message','mail'];
+  const filterDot = id => DOT_FILTERS.includes(id) && sections.some(x => x.items.some(i => i.type === id && i.unread));
   function openItem(it){
     it.unread = false;
     if (it.type === 'message'){ const c = CONTACTS.find(c => c.id === it.contact); closeJournal(); setTimeout(() => { reset(); chip.value = { kind:'contact', c }; enterContact(); }, 300); }
@@ -1360,7 +1433,7 @@ createApp({ setup(){
     jw.t = t; if (!jw.ok) return;
     jw.acc += e.deltaY; if (jw.acc < -70){ jw.ok = false; closeJournal(); }
   }
-  const photo = (seed,w,h) => `https://picsum.photos/seed/${seed}/${w}/${h}`;
+  const photo = (seed,w,h) => seed.includes('/') ? seed : `https://picsum.photos/seed/${seed}/${w}/${h}`;   // un chemin (img/…) = photo du projet
 
   /* ---- dictée : reconnaissance vocale du navigateur (Chrome, Safari) ----
      Le texte s'écrit pendant qu'on parle ; une commande (réveil) s'affiche en aperçu dès qu'elle est comprise,
@@ -1484,7 +1557,7 @@ createApp({ setup(){
 
   /* ---- navigation ---- */
   function reset(){
-    view.value = 'main'; text.value = ''; chip.value = null; tchat.value = []; tmode.value = 'tool'; ctx.value = false; moreOpen.value = false;
+    view.value = 'main'; text.value = ''; chip.value = null; tchat.value = []; tmode.value = 'tool'; ctx.value = false; moreOpen.value = false; chanOpen.value = false;
     suggShown.value = false; layout.value = 'alpha'; shift.value = 'on'; ringing.value = null;
   }
   const moreOpen = ref(false);
@@ -1920,10 +1993,11 @@ createApp({ setup(){
     suggShown, suggestions, suggTitle, suggKey, cmd, preview, noteLike, place, placeActions,
     toastMsg, toastKey, toast, ctx, openPlan,
     jSearch, jQuery, startJSearch, stopJSearch, upcomingShown,
-    FILTERS, JICON, initials, journalOpen, jDragging, termStyle, journalStyle, filter, filteredSections, upcoming, setFilter, openItem, openUpcoming,
+    FILTERS, JICON, initials, avatarUrl, filterDot, journalOpen, jDragging, termStyle, journalStyle, filter, filteredSections, upcoming, setFilter, openItem, openUpcoming,
     jEl, termDown, onTermWheel, onJWheel, jPointerDown, clickGuard, photo, openJournal, closeJournal,
     MORE, MODES, moreOpen, pickMore, modeOpen, startSearch, webSearch, searchResults, openResult,
     dict, toggleDictation, simulateDictation, dlog, toggleDlog, BUILD,
+    chanOpen, aggregated, chans, curChan, pickChan,
     appOpen, appDrag, openApp, closeApp, appDown, appMove, appUp,
     asleep, faceOk, lockState, shaking, lockHint, onLockTap, wake, sleep, onPhoneTap, reset, startAt, choose, search, route, showIn, send, demo,
     flowEl, histEl, lineEl, tchatEl, noteEl, spacerH,
